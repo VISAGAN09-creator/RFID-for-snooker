@@ -1,4 +1,6 @@
-# CueClub — Snooker Arena Manager
+# Best Snooker Academy
+
+**BS Academy** is the compact app name.
 
 A prepaid-card billing, live table management and CRM system for a snooker play area
 with 5 tables. Built with React, TypeScript, Vite, Tailwind CSS, Framer Motion,
@@ -8,7 +10,7 @@ React Router, Recharts and Supabase (Postgres + Row Level Security + RPC functio
 
 1. A customer pays at the counter (Cash or UPI) and is issued a prepaid RFID card.
    The card only stores its UID — the balance lives in the database.
-2. To play, the member taps the card. CueClub finds the wallet and starts a session
+2. To play, the member taps the card. Best Snooker Academy finds the wallet and starts a session
    on a table, billing per the configured pricing rules.
 3. Recharges go through the Counter screen; every rupee movement is an append-only
    ledger entry created by atomic Postgres functions (no negative balances, no double
@@ -41,13 +43,14 @@ React Router, Recharts and Supabase (Postgres + Row Level Security + RPC functio
 - **Staff & Roles, Audit Log, Settings** — owner/staff split, before/after audit entries,
   and every rate, rule and table editable in Settings.
 
-## The Midnight Club design
+## Design direction
 
-Deep baize-green and near-black surfaces, brass/gold accents, soft neon glows for
-status, a subtle felt-texture noise on large surfaces, Bricolage Grotesque display
-headings with Inter UI text, dark theme by default with a light toggle, tablet-first
-touch targets, Framer Motion micro-interactions everywhere, and a command palette
-(Ctrl/Cmd+K).
+White surfaces, black text and details, and restrained yellow (`#FFFF00`) accents.
+Bricolage Grotesque headings pair with Inter interface text; the light theme is the
+default, with a dark-theme toggle, touch-friendly controls and a command palette
+(Ctrl/Cmd+K). The full academy name is used in the desktop shell and metadata; BS
+Academy is reserved for compact surfaces.
+
 
 ## RFID card reader integration
 

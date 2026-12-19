@@ -8,6 +8,7 @@ import { fmtDateTime } from '../lib/time';
 import { toCsv, downloadCsv } from '../lib/csv';
 import { apiRefund, apiAdjust } from '../lib/apiHelpers';
 import type { TxnType, WalletTxn } from '../lib/types';
+import { BRAND } from '../lib/brand';
 
 const TYPE_COLOR: Record<TxnType, string> = {
   TOPUP: '#34d399', BONUS: '#34d399', DEBIT: '#e0b64f',
@@ -43,7 +44,7 @@ export function Ledger() {
       const c = customers.find((x) => x.id === t.customer_id);
       return [t.created_at, c?.name ?? t.customer_id, t.txn_type, t.amount_paise / 100, t.method, t.description, t.staff_name, (t.balance_after_paise ?? 0) / 100];
     });
-    downloadCsv(`cueclub-ledger-${new Date().toISOString().slice(0, 10)}.csv`,
+    downloadCsv(`${BRAND.fileStem}-ledger-${new Date().toISOString().slice(0, 10)}.csv`,
       toCsv(['date', 'customer', 'type', 'amount_rupees', 'method', 'description', 'staff', 'balance_after_rupees'], rows));
     toast('success', 'Ledger exported');
   };
@@ -80,7 +81,7 @@ export function Ledger() {
         <Card padded={false} className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-sm">
             <thead>
-              <tr className="border-b border-night-600/60 text-left text-[10px] uppercase tracking-wider text-night-400">
+              <tr className="border-b border-night-600/60 text-left text-[10px]   text-night-400">
                 <th className="px-5 py-3">Date</th>
                 <th className="px-5 py-3">Customer</th>
                 <th className="px-5 py-3">Type</th>
@@ -153,20 +154,20 @@ function OwnerAction(p: {
   return (
     <div className="space-y-3">
       <div>
-        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-night-300">Customer</label>
+        <label className="mb-1.5 block text-xs font-semibold   text-night-300">Customer</label>
         <select value={p.target} onChange={(e) => p.setTarget(e.target.value)} className="w-full">
           <option value="">Select customer…</option>
           {p.customers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
       </div>
       <div>
-        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-night-300">
-          Amount (₹){p.kind === 'adjust' && ' — use negative to deduct'}
+        <label className="mb-1.5 block text-xs font-semibold   text-night-300">
+          Amount (₹){p.kind === 'adjust' && ', use a negative amount to deduct'}
         </label>
         <input type="number" value={p.amount} onChange={(e) => p.setAmount(parseFloat(e.target.value || '0'))} className="w-full" />
       </div>
       <div>
-        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-night-300">Reason (required)</label>
+        <label className="mb-1.5 block text-xs font-semibold   text-night-300">Reason (required)</label>
         <textarea value={p.reason} onChange={(e) => p.setReason(e.target.value)} rows={2} className="w-full" placeholder="Why is this refund/adjustment being made?" />
       </div>
       <Button className="w-full" onClick={p.onSubmit}>Confirm as OWNER</Button>

@@ -80,15 +80,15 @@ export function LiveFloor() {
         <PulseStat icon={<Users className="h-4 w-4" />} label="Active players" value={pulse.activePlayers} />
         <Card padded={false} className="p-4">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wide text-night-300">Revenue by hour</span>
+            <span className="text-xs font-semibold   text-night-300">Revenue by hour</span>
             <TrendingUp className="h-4 w-4 text-brass-400" />
           </div>
           <div className="mt-2 h-12">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={pulse.hours} margin={{ top: 2, right: 0, bottom: 0, left: 0 }}>
-                <Area type="monotone" dataKey="revenue" stroke="#e0b64f" strokeWidth={1.5} fill="#e0b64f" fillOpacity={0.18} />
+                <Area type="monotone" dataKey="revenue" stroke="var(--color-brass-400)" strokeWidth={1.5} fill="var(--color-brass-400)" fillOpacity={0.18} />
                 <Tooltip
-                  contentStyle={{ background: '#10161b', border: '1px solid #33414e', borderRadius: 8, fontSize: 11 }}
+                  contentStyle={{ background: 'var(--color-night-800)', border: '1px solid var(--color-night-500)', borderRadius: 8, fontSize: 11 }}
                   labelFormatter={(h) => `${h}:00`}
                   formatter={(v) => [`₹${v}`, 'revenue']}
                 />
@@ -123,10 +123,10 @@ export function LiveFloor() {
           <Card>
             <div className="mb-3 flex items-center gap-2">
               <AlertTriangle className="h-4 w-4 text-warning" />
-              <h3 className="font-display text-sm font-bold uppercase tracking-wider text-night-100">Alerts</h3>
+              <h3 className="font-display text-sm font-bold   text-night-100">Alerts</h3>
             </div>
             {alerts.length === 0 ? (
-              <p className="text-xs text-night-300">All clear — no warnings right now.</p>
+              <p className="text-xs text-night-300">All clear. No warnings right now.</p>
             ) : (
               <ul className="space-y-2">
                 {alerts.slice(0, 5).map((a) => (
@@ -141,7 +141,7 @@ export function LiveFloor() {
           <Card>
             <div className="mb-3 flex items-center gap-2">
               <Info className="h-4 w-4 text-info" />
-              <h3 className="font-display text-sm font-bold uppercase tracking-wider text-night-100">Recent activity</h3>
+              <h3 className="font-display text-sm font-bold   text-night-100">Recent activity</h3>
             </div>
             {activity.length === 0 ? (
               <p className="text-xs text-night-300">Taps, top-ups and session events will appear here.</p>
@@ -165,7 +165,7 @@ export function LiveFloor() {
           <Card>
             <div className="mb-3 flex items-center gap-2">
               <CalendarClock className="h-4 w-4 text-brass-400" />
-              <h3 className="font-display text-sm font-bold uppercase tracking-wider text-night-100">Upcoming bookings</h3>
+              <h3 className="font-display text-sm font-bold   text-night-100">Upcoming bookings</h3>
             </div>
             {bookings.filter((b) => b.status === 'CONFIRMED').length === 0 ? (
               <p className="text-xs text-night-300">No reservations today.</p>
@@ -193,7 +193,7 @@ function PulseStat({ icon, label, value, money = false, suffix }: {
   return (
     <Card className="p-4">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold uppercase tracking-wide text-night-300">{label}</span>
+        <span className="text-xs font-semibold   text-night-300">{label}</span>
         <span className="text-brass-400">{icon}</span>
       </div>
       <div className="stat-num mt-2 text-2xl text-night-100">
@@ -228,9 +228,9 @@ function TableCard({ table, tick, pricing }: { table: ClubTable; tick: number; p
       <motion.div whileHover={{ y: -3 }} className="surface felt relative overflow-hidden p-5 shadow-neon-blue">
         <StatusBadge status="RESERVED" />
         <div className="mt-8 flex flex-col items-center gap-3 pb-2">
-          <SnookerSvg glow="#60a5fa" />
+          <SnookerSvg tone="info" />
           <div className="font-display text-lg font-bold text-night-100">{table.name}</div>
-          <Badge color="#60a5fa">Reserved</Badge>
+          <Badge color="var(--color-info)">Reserved</Badge>
           <p className="text-xs text-night-300">Booking details on the Bookings board</p>
         </div>
       </motion.div>
@@ -242,9 +242,9 @@ function TableCard({ table, tick, pricing }: { table: ClubTable; tick: number; p
       <motion.div whileHover={{ y: -3 }} className="surface felt p-5 opacity-70">
         <StatusBadge status="MAINTENANCE" />
         <div className="mt-8 flex flex-col items-center gap-3 pb-2">
-          <SnookerSvg glow="#4d5f70" dim />
+          <SnookerSvg tone="muted" dim />
           <div className="font-display text-lg font-bold text-night-100">{table.name}</div>
-          <Badge color="#7b8fa3">Maintenance</Badge>
+          <Badge color="var(--color-night-400)">Maintenance</Badge>
         </div>
       </motion.div>
     );
@@ -255,9 +255,9 @@ function TableCard({ table, tick, pricing }: { table: ClubTable; tick: number; p
     <motion.div whileHover={{ y: -3 }} className="surface felt relative overflow-hidden p-5">
       <StatusBadge status="FREE" />
       <div className="mt-8 flex flex-col items-center gap-3 pb-2">
-        <SnookerSvg glow="#34d399" />
+        <SnookerSvg tone="success" />
         <div className="font-display text-lg font-bold text-night-100">{table.name}</div>
-        <Badge color="#34d399">Free</Badge>
+        <Badge color="var(--color-success)">Free</Badge>
         <p className="text-xs text-night-300">Tap a card to start a session</p>
       </div>
     </motion.div>
@@ -299,7 +299,7 @@ function PlayingCard({ table, session, customer, pricing }: {
   const doStop = async () => {
     try {
       const res = await api.stopSession(session.id, staff);
-      pushActivity({ id: `sp-${session.id}`, kind: 'SESSION_STOP', message: `${customer?.name} finished — ${formatPaise(res.charge)}`, at: new Date().toISOString() });
+      pushActivity({ id: `sp-${session.id}`, kind: 'SESSION_STOP', message: `${customer?.name} finished. ${formatPaise(res.charge)}`, at: new Date().toISOString() });
       toast('success', 'Session complete', `${res.minutes} min · ${formatPaise(res.charge)} · left ${formatPaise(res.balance)}`);
       await refresh();
     } catch (e) {
@@ -346,14 +346,14 @@ function PlayingCard({ table, session, customer, pricing }: {
 
       <div className="mt-4 grid grid-cols-2 gap-2 text-center">
         <div className="rounded-xl bg-night-700/50 px-3 py-2">
-          <div className="text-[10px] uppercase tracking-wider text-night-400">Running bill</div>
+          <div className="text-[10px]   text-night-400">Running bill</div>
           <motion.div key={bill.chargePaise} initial={{ scale: 1.06 }} animate={{ scale: 1 }}
             className="stat-num text-xl text-brass-400">
             {formatPaise(Math.min(bill.chargePaise, customer?.balance_paise ?? bill.chargePaise))}
           </motion.div>
         </div>
         <div className={`rounded-xl px-3 py-2 ${lowBalance ? 'bg-danger/10' : 'bg-night-700/50'}`}>
-          <div className="text-[10px] uppercase tracking-wider text-night-400">Wallet after</div>
+          <div className="text-[10px]   text-night-400">Wallet after</div>
           <div className={`stat-num text-xl ${lowBalance ? 'text-danger' : 'text-night-100'}`}>
             {formatPaise(Math.max(0, walletLeft))}
           </div>
@@ -361,10 +361,10 @@ function PlayingCard({ table, session, customer, pricing }: {
       </div>
 
       {lowBalance && !exhausted && (
-        <p className="mt-2 text-center text-[11px] font-semibold text-danger">Low balance — under {alertMin} min left</p>
+        <p className="mt-2 text-center text-[11px] font-semibold text-danger">Low balance, under {alertMin} min left</p>
       )}
       {exhausted && (
-        <p className="mt-2 text-center text-[11px] font-bold text-danger">Balance exhausted — stop the session</p>
+        <p className="mt-2 text-center text-[11px] font-bold text-danger">Balance exhausted. Stop the session.</p>
       )}
 
       <div className="mt-4 flex gap-2">
@@ -413,9 +413,9 @@ function WinnerStaysCard({ table, tick }: { table: ClubTable; tick: number }) {
     <motion.div whileHover={{ y: -3 }} className="surface felt relative overflow-hidden p-5 shadow-neon-amber">
       <StatusBadge status="PLAYING" ws />
       <div className="mt-6 flex items-center gap-4">
-        <SnookerSvg glow="#fbbf24" />
+        <SnookerSvg tone="warning" />
         <div>
-          <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-brass-500">Champion</div>
+          <div className="text-[10px] font-bold   text-brass-500">Champion</div>
           <div className="flex items-center gap-2">
             <Avatar name={champion?.name || '?'} size={32} />
             <span className="font-display text-lg font-bold text-night-100">{champion?.name || '—'}</span>
@@ -429,9 +429,9 @@ function WinnerStaysCard({ table, tick }: { table: ClubTable; tick: number }) {
       </div>
 
       <div className="mt-4 rounded-xl bg-night-700/50 px-3 py-2.5">
-        <div className="text-[10px] uppercase tracking-wider text-night-400">Challenger queue</div>
+        <div className="text-[10px]   text-night-400">Challenger queue</div>
         {tableQueue.length === 0 ? (
-          <div className="mt-1 text-xs text-night-300">Empty — add players from the Winner Stays board</div>
+          <div className="mt-1 text-xs text-night-300">Empty. Add players from the Winner Stays board.</div>
         ) : (
           <div className="mt-1 flex flex-wrap gap-1.5">
             {tableQueue.map((q, i) => {
@@ -478,7 +478,13 @@ function TableRow({ table, tick, pricing }: { table: ClubTable; tick: number; pr
   return (
     <div className="flex items-center gap-4 px-5 py-4">
       <SnookerSvg
-        glow={table.status === 'PLAYING' ? '#fbbf24' : table.status === 'RESERVED' ? '#60a5fa' : table.status === 'MAINTENANCE' ? '#4d5f70' : '#34d399'}
+        tone={table.status === 'PLAYING'
+          ? 'warning'
+          : table.status === 'RESERVED'
+            ? 'info'
+            : table.status === 'MAINTENANCE'
+              ? 'muted'
+              : 'success'}
         small
       />
       <div className="min-w-0 flex-1">
@@ -501,49 +507,53 @@ function TableRow({ table, tick, pricing }: { table: ClubTable; tick: number; pr
 }
 
 // ── shared bits ───────────────────────────────────────────────────────
-export function SnookerSvg({ glow, small = false, dim = false }: { glow: string; small?: boolean; dim?: boolean }) {
+export function SnookerSvg({
+  tone = 'success',
+  small = false,
+  dim = false,
+}: {
+  tone?: 'success' | 'warning' | 'info' | 'muted';
+  small?: boolean;
+  dim?: boolean;
+}) {
   const w = small ? 44 : 120;
   const h = small ? 24 : 68;
+  const toneColor = {
+    success: 'var(--color-success)',
+    warning: 'var(--color-warning)',
+    info: 'var(--color-info)',
+    muted: 'var(--color-night-400)',
+  }[tone];
   return (
-    <svg width={w} height={h} viewBox="0 0 120 68" className={dim ? 'opacity-50' : ''}>
-      <defs>
-        <radialGradient id={`felt-${glow.replace('#', '')}`} cx="50%" cy="45%">
-          <stop offset="0%" stopColor="#2f5a45" />
-          <stop offset="100%" stopColor="#1a3527" />
-        </radialGradient>
-        <filter id={`glow-${glow.replace('#', '')}`} x="-40%" y="-40%" width="180%" height="180%">
-          <feGaussianBlur stdDeviation="3" result="b" />
-          <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
-        </filter>
-      </defs>
-      <rect x="2" y="2" width="116" height="64" rx="7" fill="#0a0f0d" />
-      <rect x="5" y="5" width="110" height="58" rx="5" fill={`url(#felt-${glow.replace('#', '')})`}
-        stroke={glow} strokeWidth="1.2" filter={`url(#glow-${glow.replace('#', '')})`} />
+    <svg aria-hidden="true" focusable="false" width={w} height={h} viewBox="0 0 120 68" className={dim ? 'opacity-50' : ''}>
+      <rect x="2" y="2" width="116" height="64" rx="7" fill="var(--color-baize-950)" />
+      <rect x="5" y="5" width="110" height="58" rx="5" fill="var(--color-baize-700)"
+        stroke={toneColor} strokeWidth="1.2" />
       {/* pockets */}
       {[[5, 5], [60, 3], [115, 5], [5, 63], [60, 65], [115, 63]].map(([x, y], i) => (
-        <circle key={i} cx={x} cy={y} r="2.6" fill="#07090b" stroke="#8a6d2f" strokeWidth="0.8" />
+        <circle key={i} cx={x} cy={y} r="2.6" fill="var(--color-night-950)" stroke="var(--color-brass-700)" strokeWidth="0.8" />
       ))}
       {/* baulk line + D */}
-      <line x1="30" y1="5" x2="30" y2="63" stroke="#c2dbce" strokeWidth="0.7" opacity="0.5" />
-      <path d="M 30 22 A 13 13 0 0 1 30 46" fill="none" stroke="#c2dbce" strokeWidth="0.7" opacity="0.5" />
+      <line x1="30" y1="5" x2="30" y2="63" stroke="var(--color-baize-100)" strokeWidth="0.7" opacity="0.5" />
+      <path d="M 30 22 A 13 13 0 0 1 30 46" fill="none" stroke="var(--color-baize-100)" strokeWidth="0.7" opacity="0.5" />
       {/* spots + balls */}
-      <circle cx="90" cy="34" r="2.4" fill="#e0b64f" />
-      <circle cx="60" cy="34" r="2.4" fill="#dce8ef" />
-      <circle cx="45" cy="30" r="2.2" fill="#f87171" />
-      <circle cx="45" cy="38" r="2.2" fill="#f87171" />
+      <circle cx="90" cy="34" r="2.4" fill="var(--color-brass-400)" />
+      <circle cx="60" cy="34" r="2.4" fill="var(--color-ivory)" />
+      <circle cx="45" cy="30" r="2.2" fill="var(--color-danger)" />
+      <circle cx="45" cy="38" r="2.2" fill="var(--color-danger)" />
     </svg>
   );
 }
 
 function StatusBadge({ status, ws = false }: { status: string; ws?: boolean }) {
   const map: Record<string, { color: string; label: string }> = {
-    FREE: { color: '#34d399', label: 'Free' },
-    PLAYING: { color: '#fbbf24', label: 'Playing' },
-    PAUSED: { color: '#fbbf24', label: 'Paused' },
-    RESERVED: { color: '#60a5fa', label: 'Reserved' },
-    MAINTENANCE: { color: '#7b8fa3', label: 'Maintenance' },
+    FREE: { color: 'var(--color-success)', label: 'Free' },
+    PLAYING: { color: 'var(--color-warning)', label: 'Playing' },
+    PAUSED: { color: 'var(--color-warning)', label: 'Paused' },
+    RESERVED: { color: 'var(--color-info)', label: 'Reserved' },
+    MAINTENANCE: { color: 'var(--color-night-400)', label: 'Maintenance' },
   };
-  const s = map[status] || { color: '#7b8fa3', label: status };
+  const s = map[status] || { color: 'var(--color-night-400)', label: status };
   return (
     <div className="absolute left-4 top-4">
       <Badge color={s.color}>{ws ? 'Winner Stays' : s.label}</Badge>
@@ -558,11 +568,11 @@ function ProgressRing({ progress, danger, children }: {
   const c = 2 * Math.PI * r;
   return (
     <div className="relative h-16 w-16">
-      <svg className="h-16 w-16 -rotate-90" viewBox="0 0 64 64">
-        <circle cx="32" cy="32" r={r} fill="none" stroke="#232e38" strokeWidth="4" />
+      <svg aria-hidden="true" focusable="false" className="h-16 w-16 -rotate-90" viewBox="0 0 64 64">
+        <circle cx="32" cy="32" r={r} fill="none" stroke="var(--color-night-600)" strokeWidth="4" />
         <circle
           cx="32" cy="32" r={r} fill="none"
-          stroke={danger ? '#f87171' : '#e0b64f'}
+          stroke={danger ? 'var(--color-danger)' : 'var(--color-brass-400)'}
           strokeWidth="4" strokeLinecap="round"
           strokeDasharray={c}
           strokeDashoffset={c * (1 - Math.min(1, progress))}

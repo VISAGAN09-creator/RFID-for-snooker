@@ -11,6 +11,8 @@ import { useTapOverlay } from './TapOverlay';
 import { CommandPalette } from './CommandPalette';
 import { SimulateTapDrawer } from './SimulateTapDrawer';
 import { Avatar } from './ui';
+import { BRAND } from '../lib/brand';
+import { AnimatedBrand } from './AnimatedBrand';
 
 const NAV = [
   { to: '/', label: 'Live Floor', icon: LayoutGrid },
@@ -29,18 +31,21 @@ const NAV = [
 ];
 
 export function AppShell() {
-  const { settings, customers } = useClub();
+  const { customers } = useClub();
   const { muted, setMuted } = useTapOverlay();
   const location = useLocation();
-  const [theme, setTheme] = useState<'dark' | 'light'>(() =>
-    (localStorage.getItem('cueclub-theme') as 'dark' | 'light') || 'dark');
+  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
+    const stored = localStorage.getItem(BRAND.themeStorageKey);
+    return stored === 'dark' ? 'dark' : 'light';
+  });
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [simOpen, setSimOpen] = useState(false);
   const [mobileNav, setMobileNav] = useState(false);
+  const [compactBrand, setCompactBrand] = useState(false);
 
   useEffect(() => {
     document.documentElement.classList.toggle('light', theme === 'light');
-    localStorage.setItem('cueclub-theme', theme);
+    localStorage.setItem(BRAND.themeStorageKey, theme);
   }, [theme]);
 
   useEffect(() => {
@@ -58,7 +63,6 @@ export function AppShell() {
   useEffect(() => { setMobileNav(false); }, [location.pathname]);
 
   const activeCount = customers.length;
-  const clubName = settings?.club_name ?? 'CueClub';
 
   const navList = (
     <nav className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-3 py-4">
@@ -85,13 +89,10 @@ export function AppShell() {
       {/* Desktop sidebar */}
       <aside className="hidden w-60 shrink-0 flex-col border-r border-night-600/50 bg-night-900/70 backdrop-blur lg:flex">
         <div className="flex items-center gap-3 px-5 py-5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-baize-800 shadow-glow">
-            <span className="text-lg">{settings?.club_logo_emoji || '🎱'}</span>
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-baize-800 text-sm font-bold text-brass-200">
+            {BRAND.mark}
           </div>
-          <div>
-            <div className="font-display text-base font-extrabold text-night-100">{clubName}</div>
-            <div className="text-[10px] uppercase tracking-[0.2em] text-brass-500">Midnight Club</div>
-          </div>
+          <AnimatedBrand compact className="min-w-0 font-display text-sm font-bold" />
         </div>
         {navList}
         <div className="border-t border-night-600/50 p-4">
@@ -99,7 +100,7 @@ export function AppShell() {
             <Avatar name="Ravi Staff" size={36} />
             <div className="min-w-0 flex-1">
               <div className="truncate text-sm font-semibold text-night-100">Ravi (Staff)</div>
-              <div className="text-[10px] uppercase tracking-wider text-night-400">Shift active</div>
+              <div className="text-xs text-night-400">Shift active</div>
             </div>
             <button
               onClick={() => setMuted(!muted)}
@@ -124,7 +125,7 @@ export function AppShell() {
               className="flex h-full w-64 flex-col border-r border-night-600 bg-night-900"
             >
               <div className="flex items-center justify-between px-5 py-5">
-                <div className="font-display font-extrabold text-night-100">{clubName}</div>
+                <AnimatedBrand compact className="font-display font-bold" />
                 <button onClick={() => setMobileNav(false)} className="p-1 text-night-300">
                   <X className="h-5 w-5" />
                 </button>
@@ -142,9 +143,13 @@ export function AppShell() {
             <Menu className="h-5 w-5" />
           </button>
           <div className="flex items-center gap-2 rounded-full bg-success/10 px-3 py-1.5 text-xs font-semibold text-success lg:hidden">
-            <span className="h-1.5 w-1.5 animate-pulse-slow rounded-full bg-success" />
             {activeCount} members
           </div>
+          <AnimatedBrand
+            compact={compactBrand}
+            animateIntro
+            className="min-w-0 flex-1 font-display text-sm font-semibold sm:flex-none lg:text-base"
+          />
           <div className="flex-1" />
           <button
             onClick={() => setPaletteOpen(true)}
@@ -171,7 +176,10 @@ export function AppShell() {
           </button>
         </header>
 
-        <main className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
+        <main
+          className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6"
+          onScroll={(event) => setCompactBrand(event.currentTarget.scrollTop > 24)}
+        >
           <AnimatePresence mode="wait">
             <motion.div
               key={location.pathname}

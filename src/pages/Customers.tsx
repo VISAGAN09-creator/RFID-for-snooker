@@ -111,15 +111,15 @@ function CustomerCard({ customer, onClick }: { customer: CustomerFull; onClick: 
       </div>
       <div className="mt-3 grid grid-cols-3 gap-2 text-center">
         <div className="rounded-lg bg-night-700/50 px-2 py-1.5">
-          <div className="text-[9px] uppercase tracking-wider text-night-400">Balance</div>
+          <div className="text-[9px]   text-night-400">Balance</div>
           <div className="text-sm font-bold text-brass-400">{formatPaise(customer.balance_paise)}</div>
         </div>
         <div className="rounded-lg bg-night-700/50 px-2 py-1.5">
-          <div className="text-[9px] uppercase tracking-wider text-night-400">Lifetime</div>
+          <div className="text-[9px]   text-night-400">Lifetime</div>
           <div className="text-sm font-bold text-night-100">{formatPaise(customer.lifetime_spend_paise)}</div>
         </div>
         <div className="rounded-lg bg-night-700/50 px-2 py-1.5">
-          <div className="text-[9px] uppercase tracking-wider text-night-400">Last seen</div>
+          <div className="text-[9px]   text-night-400">Last seen</div>
           <div className="text-sm font-bold text-night-100">
             {dormant ? <span className="text-warning">{daysSince(customer.last_visit_at)}d ago</span>
               : fmtDate(customer.last_visit_at).replace(/ \d+$/, '')}
@@ -148,8 +148,8 @@ function MarketingToolsModal({ open, onClose, customers }: {
     window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
   };
 
-  const winback = (c: CustomerFull) => wa(c, `Hi ${c.name}! We miss you at the club. Your table is waiting — come play this week! 🎱`);
-  const bday = (c: CustomerFull) => wa(c, `Happy birthday ${c.name}! 🎉 A free frame is on us this week — see you at the club!`);
+  const winback = (c: CustomerFull) => wa(c, `Hi ${c.name}! We miss you at the club. Your table is waiting, come play this week! 🎱`);
+  const bday = (c: CustomerFull) => wa(c, `Happy birthday ${c.name}! 🎉 A free frame is on us this week, see you at the club!`);
 
   return (
     <Modal open={open} onClose={onClose} title="Marketing tools" wide>
@@ -222,13 +222,13 @@ function TierEditModal({ open, onClose, onDone }: { open: boolean; onClose: () =
           <div key={r.id} className="surface flex items-center gap-3 p-3">
             <Badge color={r.color}>{r.name}</Badge>
             <div className="flex-1">
-              <label className="text-[10px] uppercase tracking-wider text-night-400">Min lifetime spend (₹)</label>
+              <label className="text-[10px]   text-night-400">Min lifetime spend (₹)</label>
               <input type="number" value={r.rupees} min={0}
                 onChange={(e) => setRows((rs) => rs.map((x, j) => j === i ? { ...x, rupees: parseFloat(e.target.value || '0') } : x))}
                 className="w-full" />
             </div>
             <div className="flex-1">
-              <label className="text-[10px] uppercase tracking-wider text-night-400">Perks</label>
+              <label className="text-[10px]   text-night-400">Perks</label>
               <input value={r.perks}
                 onChange={(e) => setRows((rs) => rs.map((x, j) => j === i ? { ...x, perks: e.target.value } : x))}
                 className="w-full" />

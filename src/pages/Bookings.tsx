@@ -64,7 +64,7 @@ export function Bookings() {
       </div>
 
       <Card className="mt-5">
-        <h3 className="mb-3 flex items-center gap-2 font-display text-sm font-bold uppercase tracking-wider text-night-100">
+        <h3 className="mb-3 flex items-center gap-2 font-display text-sm font-bold   text-night-100">
           <CalendarDays className="h-4 w-4 text-brass-400" /> Upcoming reservations
         </h3>
         {upcoming.length === 0 ? (
@@ -165,37 +165,37 @@ function NewBookingModal({ open, onClose }: { open: boolean; onClose: () => void
     <Modal open={open} onClose={onClose} title="New booking">
       <div className="grid grid-cols-2 gap-3">
         <div className="col-span-2">
-          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-night-300">Table</label>
+          <label className="mb-1.5 block text-xs font-semibold   text-night-300">Table</label>
           <select value={tableId} onChange={(e) => setTableId(e.target.value)} className="w-full">
             <option value="">Choose table…</option>
             {tables.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
         </div>
         <div className="col-span-2">
-          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-night-300">Existing customer</label>
+          <label className="mb-1.5 block text-xs font-semibold   text-night-300">Existing customer</label>
           <select value={customerId} onChange={(e) => setCustomerId(e.target.value)} className="w-full">
             <option value="">Walk-in (enter name below)</option>
             {customers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </div>
         <div>
-          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-night-300">Name</label>
+          <label className="mb-1.5 block text-xs font-semibold   text-night-300">Name</label>
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Guest name" className="w-full" />
         </div>
         <div>
-          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-night-300">Phone</label>
+          <label className="mb-1.5 block text-xs font-semibold   text-night-300">Phone</label>
           <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Optional" className="w-full" />
         </div>
         <div>
-          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-night-300">Date</label>
+          <label className="mb-1.5 block text-xs font-semibold   text-night-300">Date</label>
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="w-full" />
         </div>
         <div>
-          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-night-300">Time</label>
+          <label className="mb-1.5 block text-xs font-semibold   text-night-300">Time</label>
           <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="w-full" />
         </div>
         <div className="col-span-2">
-          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-night-300">Duration: {duration} min</label>
+          <label className="mb-1.5 block text-xs font-semibold   text-night-300">Duration: {duration} min</label>
           <input type="range" min={30} max={180} step={30} value={duration} onChange={(e) => setDuration(parseInt(e.target.value))} className="w-full" />
         </div>
       </div>

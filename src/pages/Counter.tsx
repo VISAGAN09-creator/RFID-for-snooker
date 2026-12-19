@@ -12,6 +12,7 @@ import { useScan } from '../components/scan/ScanGateway';
 import { useToast } from '../components/Toast';
 import * as api from '../lib/api';
 import { formatPaise } from '../lib/money';
+import { BRAND } from '../lib/brand';
 import { fmtDateTime } from '../lib/time';
 import type { CustomerFull } from '../lib/types';
 
@@ -35,7 +36,7 @@ export function Counter() {
   }, [params]);
 
   return (
-    <Page title="Counter" subtitle="Front desk — issue cards, recharge wallets, help customers">
+    <Page title="Counter" subtitle="Front desk for issuing cards, recharging wallets and helping customers">
       {/* action tabs */}
       <div className="grid gap-3 sm:grid-cols-3">
         {([
@@ -123,7 +124,7 @@ function NewCustomerFlow({ initialUid, clearUid, onDone }: {
         actor: 'Ravi (Staff)', action: 'CUSTOMER_CREATED', entity: 'customers', entity_id: cust.id,
         after: { name: cust.name, uid: uid.trim().toUpperCase(), opening: amount },
       });
-      pushActivity({ id: `nc-${cust.id}`, kind: 'TOPUP', message: `New member: ${cust.name} — card issued, ${formatPaise(amount)} loaded`, at: new Date().toISOString() });
+      pushActivity({ id: `nc-${cust.id}`, kind: 'TOPUP', message: `New member: ${cust.name}. Card issued, ${formatPaise(amount)} loaded`, at: new Date().toISOString() });
       toast('success', `Welcome, ${cust.name}!`, `Card linked · ${formatPaise(res.balance)} loaded${res.bonus ? ` (+${formatPaise(res.bonus)} bonus)` : ''}`);
       setCreated({ ...cust, balance_paise: res.balance, card_uid: uid.trim().toUpperCase(), card_status: 'ACTIVE', card_id: null, tier: { id: 'bronze', name: 'Bronze', min_lifetime_spend_paise: 0, perks: '', color: '#CD7F32', sort_order: 1 } });
       setName(''); setPhone(''); setUid(''); clearUid();
@@ -158,20 +159,20 @@ function NewCustomerFlow({ initialUid, clearUid, onDone }: {
     <Card className="space-y-4">
       <h3 className="font-display text-lg font-bold text-night-100">New customer</h3>
       <div>
-        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-night-300">Full name</label>
+        <label className="mb-1.5 block text-xs font-semibold   text-night-300">Full name</label>
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Rahul Sharma" className="w-full" />
       </div>
       <div>
-        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-night-300">Phone</label>
+        <label className="mb-1.5 block text-xs font-semibold   text-night-300">Phone</label>
         <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+91 98765 43210" className="w-full" />
       </div>
       <div>
-        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-night-300">Card UID — scan or type</label>
-        <input value={uid} onChange={(e) => setUid(e.target.value.toUpperCase())} placeholder="Tap card on reader…" className="w-full font-mono uppercase" />
-        <p className="mt-1 text-[11px] text-night-400">Hand the blank card to the reader — its UID fills in automatically.</p>
+        <label className="mb-1.5 block text-xs font-semibold text-night-300">Card UID, scan or type</label>
+        <input value={uid} onChange={(e) => setUid(e.target.value.toUpperCase())} placeholder="Tap card on reader…" className="w-full font-mono " />
+        <p className="mt-1 text-[11px] text-night-400">Hand the blank card to the reader. Its UID fills in automatically.</p>
       </div>
       <div>
-        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-night-300">Opening amount</label>
+        <label className="mb-1.5 block text-xs font-semibold   text-night-300">Opening amount</label>
         <div className="mb-2 flex flex-wrap gap-2">
           {QUICK.map((q) => (
             <button key={q} onClick={() => setAmount(q)}
@@ -246,11 +247,11 @@ function RechargePanel({ customers, selected, onSelect, onDone }: {
   return (
     <Card className="space-y-4">
       <div className="flex items-center justify-between">
-        <h3 className="font-display text-lg font-bold text-night-100">Recharge — {selected.name}</h3>
+        <h3 className="font-display text-lg font-bold text-night-100">Recharge for {selected.name}</h3>
         <Button variant="ghost" size="sm" onClick={() => onSelect(null)}>Change</Button>
       </div>
       <div className="rounded-xl bg-night-700/50 px-4 py-3 text-center">
-        <div className="text-xs uppercase tracking-wider text-night-400">Current balance</div>
+        <div className="text-xs   text-night-400">Current balance</div>
         <div className="stat-num text-2xl text-brass-400">{formatPaise(selected.balance_paise)}</div>
       </div>
       {done ? (
@@ -377,11 +378,11 @@ function QuickPanel({ customer, onAction }: { customer: CustomerFull; onAction: 
       <VirtualCard customer={customer} small />
       <div className="grid grid-cols-2 gap-2 text-center">
         <div className="rounded-xl bg-night-700/50 px-3 py-2.5">
-          <div className="text-[10px] uppercase tracking-wider text-night-400">Lifetime spend</div>
+          <div className="text-[10px]   text-night-400">Lifetime spend</div>
           <div className="stat-num text-lg text-night-100">{formatPaise(customer.lifetime_spend_paise)}</div>
         </div>
         <div className="rounded-xl bg-night-700/50 px-3 py-2.5">
-          <div className="text-[10px] uppercase tracking-wider text-night-400">Status</div>
+          <div className="text-[10px]   text-night-400">Status</div>
           <div className="mt-1">{active
             ? <Badge color="#fbbf24">Playing on {tables.find((t) => t.id === active.table_id)?.name}</Badge>
             : <Badge color="#34d399">Idle</Badge>}</div>
@@ -409,7 +410,7 @@ function Receipt({ customer, lines }: { customer: CustomerFull; lines: { label: 
   return (
     <div className="rounded-xl border border-dashed border-night-500 bg-night-800/60 p-4 font-mono text-xs text-night-200">
       <div className="mb-2 text-center">
-        <div className="font-display text-sm font-bold">{settings?.club_name}</div>
+        <div className="font-display text-sm font-bold">{BRAND.fullName}</div>
         <div className="text-night-400">{fmtDateTime(new Date())}</div>
         <div className="text-night-400">{customer.name} · {customer.phone}</div>
       </div>
@@ -418,7 +419,7 @@ function Receipt({ customer, lines }: { customer: CustomerFull; lines: { label: 
           <span>{l.label}</span><span>{formatPaise(l.amount)}</span>
         </div>
       ))}
-      <div className="mt-2 border-t border-night-500 pt-2 text-center text-night-400">{settings?.receipt_footer}</div>
+      <div className="mt-2 border-t border-night-500 pt-2 text-center text-night-400">{settings?.receipt_footer || BRAND.receiptFooter}</div>
     </div>
   );
 }

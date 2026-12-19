@@ -123,11 +123,11 @@ function IssueModal({ open, onClose, onDone }: { open: boolean; onClose: () => v
     <Modal open={open} onClose={onClose} title="Issue a card">
       <div className="space-y-3">
         <div>
-          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-night-300">Card UID</label>
-          <input value={uid} onChange={(e) => setUid(e.target.value.toUpperCase())} placeholder="Tap blank card…" className="w-full font-mono uppercase" />
+          <label className="mb-1.5 block text-xs font-semibold   text-night-300">Card UID</label>
+          <input value={uid} onChange={(e) => setUid(e.target.value.toUpperCase())} placeholder="Tap blank card…" className="w-full font-mono " />
         </div>
         <div>
-          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-night-300">Link to customer (optional)</label>
+          <label className="mb-1.5 block text-xs font-semibold   text-night-300">Link to customer (optional)</label>
           <select value={customerId} onChange={(e) => setCustomerId(e.target.value)} className="w-full">
             <option value="">Unassigned</option>
             {customers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -167,7 +167,7 @@ function ReplaceModal({ card, onClose, onDone }: {
       <p className="mb-3 text-sm text-night-300">
         This atomically moves the customer link to a new card and marks the old one REPLACED, with an audit entry.
       </p>
-      <input value={uid} onChange={(e) => setUid(e.target.value.toUpperCase())} placeholder="Scan the NEW card…" className="w-full font-mono uppercase" />
+      <input value={uid} onChange={(e) => setUid(e.target.value.toUpperCase())} placeholder="Scan the NEW card…" className="w-full font-mono " />
       <Button className="mt-3 w-full" disabled={!uid.trim() || busy} onClick={submit}>{busy ? 'Replacing…' : 'Replace card'}</Button>
     </Modal>
   );

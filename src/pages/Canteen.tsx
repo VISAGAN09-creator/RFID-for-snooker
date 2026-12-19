@@ -110,7 +110,7 @@ export function Canteen() {
           )}
 
           <div className="border-t border-night-600 pt-3">
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-night-300">Payment method</label>
+            <label className="mb-1.5 block text-xs font-semibold   text-night-300">Payment method</label>
             <div className="flex gap-2">
               {([['WALLET', Wallet], ['CASH', Banknote], ['UPI', Smartphone]] as const).map(([m, Icon]) => (
                 <button key={m} onClick={() => setMethod(m)}
@@ -126,12 +126,12 @@ export function Canteen() {
 
           {method === 'WALLET' && (
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-night-300">Charge to customer</label>
+              <label className="mb-1.5 block text-xs font-semibold   text-night-300">Charge to customer</label>
               <select value={customerId} onChange={(e) => setCustomerId(e.target.value)} className="w-full">
                 <option value="">Pick customer…</option>
                 {customers.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.name} — {formatPaise(c.balance_paise)}{activeByCustomer.has(c.id) ? ' (playing)' : ''}
+                    {c.name}, {formatPaise(c.balance_paise)}{activeByCustomer.has(c.id) ? ' (playing)' : ''}
                   </option>
                 ))}
               </select>

@@ -72,12 +72,12 @@ export function WinnerStays() {
                     <Button variant="primary" onClick={() => setResultOpen(t.id)}>Frame result</Button>
                   </div>
                 ) : (
-                  <p className="text-sm text-night-300">No frames played yet — start the table from the Live Floor.</p>
+                  <p className="text-sm text-night-300">No frames played yet. Start the table from the Live Floor.</p>
                 )}
 
                 <div>
                   <div className="mb-2 flex items-center justify-between">
-                    <span className="text-xs font-bold uppercase tracking-wider text-night-300">Challenger queue</span>
+                    <span className="text-xs font-bold   text-night-300">Challenger queue</span>
                     <Button size="sm" variant="outline" onClick={() => setAddOpen(t.id)}>
                       <UserPlus className="h-3.5 w-3.5" /> Add player
                     </Button>
@@ -107,7 +107,7 @@ export function WinnerStays() {
 
                 {tf.length > 0 && (
                   <div>
-                    <div className="mb-2 text-xs font-bold uppercase tracking-wider text-night-300">Recent frames</div>
+                    <div className="mb-2 text-xs font-bold   text-night-300">Recent frames</div>
                     <ul className="space-y-1.5">
                       {tf.slice(0, 6).map((f) => {
                         const w = customers.find((c) => c.id === f.winner_id);
@@ -130,7 +130,7 @@ export function WinnerStays() {
 
       {/* Leaderboard */}
       <Card className="mt-6">
-        <h3 className="mb-3 flex items-center gap-2 font-display text-sm font-bold uppercase tracking-wider text-night-100">
+        <h3 className="mb-3 flex items-center gap-2 font-display text-sm font-bold   text-night-100">
           <Trophy className="h-4 w-4 text-brass-400" /> Leaderboard
         </h3>
         {leaderboard.length === 0 ? (

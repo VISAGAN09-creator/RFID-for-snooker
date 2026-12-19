@@ -41,19 +41,19 @@ export function SimulateTapDrawer({ open, onClose }: { open: boolean; onClose: (
 
             <div className="flex-1 overflow-y-auto p-5">
               <p className="mb-4 text-xs leading-relaxed text-night-300">
-                With a real USB reader, tap a card anywhere in the app — the reader types the UID and the
+                With a real USB reader, tap a card anywhere in the app. The reader types the UID and the
                 app reacts. Here you can click a demo card instead, or paste a UID below.
               </p>
 
               <div className="mb-5">
-                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-night-300">Manual UID</label>
+                <label className="mb-1.5 block text-xs font-semibold   text-night-300">Manual UID</label>
                 <div className="flex gap-2">
                   <input
                     value={manual}
                     onChange={(e) => setManual(e.target.value)}
                     onKeyDown={(e) => { if (e.key === 'Enter' && manual.trim()) { fire(manual); setManual(''); } }}
                     placeholder="CUE-XXXX-XXXX"
-                    className="flex-1 font-mono uppercase"
+                    className="flex-1 font-mono "
                   />
                   <Button onClick={() => { if (manual.trim()) { fire(manual); setManual(''); } }}>
                     <MousePointerClick className="h-4 w-4" /> Tap
@@ -61,7 +61,7 @@ export function SimulateTapDrawer({ open, onClose }: { open: boolean; onClose: (
                 </div>
               </div>
 
-              <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-night-300">Demo cards</div>
+              <div className="mb-2 text-xs font-semibold   text-night-300">Demo cards</div>
               <div className="flex flex-col gap-2">
                 {customers.map((c) => (
                   <button
@@ -75,7 +75,7 @@ export function SimulateTapDrawer({ open, onClose }: { open: boolean; onClose: (
                     </div>
                     <div className="text-right">
                       <div className="text-sm font-bold text-brass-400">{(c.balance_paise / 100).toFixed(0)}</div>
-                      <div className="text-[10px] uppercase tracking-wide text-night-400">{c.tier.name}</div>
+                      <div className="text-[10px]   text-night-400">{c.tier.name}</div>
                     </div>
                   </button>
                 ))}
@@ -88,7 +88,7 @@ export function SimulateTapDrawer({ open, onClose }: { open: boolean; onClose: (
                     onClick={() => fire(uid)}
                     className="rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-left font-mono text-xs text-danger hover:bg-danger/20"
                   >
-                    {uid} — {uid.includes('BLOCKED') ? 'blocked card' : uid.includes('UNKNOWN') ? 'unknown card' : 'unregistered card'}
+                    {uid}: {uid.includes('BLOCKED') ? 'blocked card' : uid.includes('UNKNOWN') ? 'unknown card' : 'unregistered card'}
                   </button>
                 ))}
               </div>

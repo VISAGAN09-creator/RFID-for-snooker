@@ -44,22 +44,22 @@ export function Staff() {
                   </div>
                 </div>
                 <div>
-                  <div className="mb-2 text-xs font-bold uppercase tracking-wider text-night-300">Today's shift summary</div>
+                  <div className="mb-2 text-xs font-bold text-night-300">Today’s shift summary</div>
                   <div className="grid grid-cols-4 gap-2 text-center">
                     <div className="rounded-lg bg-night-700/50 px-2 py-2">
-                      <div className="text-[9px] uppercase text-night-400">Cash</div>
+                      <div className="text-[9px]  text-night-400">Cash</div>
                       <div className="text-sm font-bold text-success">{formatPaise(cash)}</div>
                     </div>
                     <div className="rounded-lg bg-night-700/50 px-2 py-2">
-                      <div className="text-[9px] uppercase text-night-400">UPI</div>
+                      <div className="text-[9px]  text-night-400">UPI</div>
                       <div className="text-sm font-bold text-info">{formatPaise(upi)}</div>
                     </div>
                     <div className="rounded-lg bg-night-700/50 px-2 py-2">
-                      <div className="text-[9px] uppercase text-night-400">Top-ups</div>
+                      <div className="text-[9px]  text-night-400">Top-ups</div>
                       <div className="text-sm font-bold text-night-100">{topups}</div>
                     </div>
                     <div className="rounded-lg bg-night-700/50 px-2 py-2">
-                      <div className="text-[9px] uppercase text-night-400">Refunds</div>
+                      <div className="text-[9px]  text-night-400">Refunds</div>
                       <div className="text-sm font-bold text-night-100">{refunds}</div>
                     </div>
                   </div>

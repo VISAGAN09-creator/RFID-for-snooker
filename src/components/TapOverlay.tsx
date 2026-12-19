@@ -84,7 +84,7 @@ export function TapOverlayProvider({ children }: { children: React.ReactNode }) 
                 <div className="flex flex-col items-center gap-1">
                   <span className="text-lg font-semibold text-night-100">{current.customer.name}</span>
                   <span
-                    className="rounded-full px-3 py-0.5 text-xs font-bold uppercase tracking-wider"
+                    className="rounded-full px-3 py-0.5 text-xs font-bold"
                     style={{
                       background: `${current.customer.tier.color}22`,
                       color: current.customer.tier.color,

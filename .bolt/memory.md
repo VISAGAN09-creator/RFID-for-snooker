@@ -2,13 +2,13 @@
 
 ## Product intent & audience
 
-- CueClub Snooker Management System: production-grade web app for managing a snooker club — prepaid RFID card billing, live table management, and CRM.
+- Best Snooker Academy: production-grade web app for managing a snooker club — prepaid RFID card billing, live table management, and CRM.
 - Stack: Vite + React + TypeScript + Tailwind CSS + Supabase; lucide-react for icons; `@/` path alias for imports.
 - Users: counter staff and club owner; customers are Indian, rupee-denominated (₹).
 
 ## Brand personality & voice
 
-- Operations-first but polished: "club pulse" energy, calm glows for free tables, amber for active play, red for low balance, blue for reserved.
+- Operations-first and polished: black and white surfaces with vivid yellow (`#FFFF00`) accents; state colors remain distinct for active play, low balance and reserved tables.
 - Friendly, transactional messaging for staff; marketing messages (win-back, birthday) are WhatsApp-style, one-click sends.
 
 ## Visual design & UX direction

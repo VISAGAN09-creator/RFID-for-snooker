@@ -7,6 +7,7 @@ import { formatPaise } from '../lib/money';
 import { fmtDateTime, fmtDurationMin } from '../lib/time';
 import { toCsv, downloadCsv } from '../lib/csv';
 import type { Session } from '../lib/types';
+import { BRAND } from '../lib/brand';
 
 export function Sessions() {
   const { sessions, customers, tables, ready } = useClub();
@@ -35,7 +36,7 @@ export function Sessions() {
       return [s.started_at, s.ended_at ?? '', t?.name ?? '', c?.name ?? '', s.game_type,
         s.status, s.billed_minutes, s.charge_paise / 100, s.staff_name];
     });
-    downloadCsv(`cueclub-sessions-${new Date().toISOString().slice(0, 10)}.csv`,
+    downloadCsv(`${BRAND.fileStem}-sessions-${new Date().toISOString().slice(0, 10)}.csv`,
       toCsv(['start', 'end', 'table', 'player', 'game', 'status', 'minutes', 'charge_rupees', 'staff'], rows));
     toast('success', 'Sessions exported');
   };
@@ -63,7 +64,7 @@ export function Sessions() {
         <Card padded={false} className="overflow-x-auto">
           <table className="w-full min-w-[760px] text-sm">
             <thead>
-              <tr className="border-b border-night-600/60 text-left text-[10px] uppercase tracking-wider text-night-400">
+              <tr className="border-b border-night-600/60 text-left text-[10px]   text-night-400">
                 <th className="px-5 py-3">Start</th>
                 <th className="px-5 py-3">Player</th>
                 <th className="px-5 py-3">Table</th>
@@ -116,7 +117,7 @@ export function Sessions() {
               <Row label="Duration" value={detail.status === 'COMPLETED' ? fmtDurationMin(detail.billed_minutes) : '—'} />
               <Row label="Staff" value={detail.staff_name || '—'} />
               <div className="surface p-4">
-                <div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-night-400">Billing breakdown</div>
+                <div className="mb-2 text-[10px] font-bold   text-night-400">Billing breakdown</div>
                 <Row label="Mode" value={String(snap.mode ?? '—')} />
                 {snap.mode === 'PER_MINUTE' && (
                   <>

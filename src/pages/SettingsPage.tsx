@@ -6,6 +6,7 @@ import { useToast } from '../components/Toast';
 import { useTapOverlay } from '../components/TapOverlay';
 import * as api from '../lib/api';
 import type { Settings as SettingsT, ClubTable } from '../lib/types';
+import { BRAND } from '../lib/brand';
 
 export function SettingsPage() {
   const { settings, tiers, bonusRules, tables, ready, refresh } = useClub();
@@ -27,8 +28,8 @@ export function SettingsPage() {
   const save = async () => {
     setBusy(true);
     try {
-      const { id, updated_at, ...patch } = form;
-      await api.updateSettings(patch);
+      const { id: _id, updated_at: _updatedAt, ...patch } = form;
+      await api.updateSettings({ ...patch, club_name: BRAND.fullName, club_logo_emoji: BRAND.mark });
       for (const t of tableRows) {
         await supabaseUpdateTable(t.id, t.name, t.table_type, t.status, t.hourly_rate_paise);
       }
@@ -52,9 +53,8 @@ export function SettingsPage() {
       <div className="grid gap-4 xl:grid-cols-2">
         {/* identity */}
         <Card className="space-y-3">
-          <h3 className="font-display text-base font-bold text-night-100">Club identity</h3>
-          <Labeled label="Club name"><input value={form.club_name} onChange={(e) => set('club_name', e.target.value)} /></Labeled>
-          <Labeled label="Logo emoji"><input value={form.club_logo_emoji} onChange={(e) => set('club_logo_emoji', e.target.value)} className="w-20 text-center text-xl" /></Labeled>
+          <h3 className="font-display text-base font-bold text-night-100">Academy identity</h3>
+          <Labeled label="Academy name"><input value={BRAND.fullName} readOnly aria-readonly="true" /></Labeled>
           <Labeled label="Receipt footer"><input value={form.receipt_footer} onChange={(e) => set('receipt_footer', e.target.value)} /></Labeled>
           <div className="flex items-center gap-3 pt-1">
             <Button variant="outline" size="sm" onClick={() => setMuted(!muted)}>
@@ -63,7 +63,7 @@ export function SettingsPage() {
             <Button variant="outline" size="sm" onClick={() => {
               const next = document.documentElement.classList.contains('light') ? 'dark' : 'light';
               document.documentElement.classList.toggle('light', next === 'light');
-              localStorage.setItem('cueclub-theme', next);
+              localStorage.setItem(BRAND.themeStorageKey, next);
             }}>
               <Sun className="h-3.5 w-3.5" /> Toggle theme
             </Button>
@@ -103,7 +103,7 @@ export function SettingsPage() {
             </Labeled>
           </div>
           <label className="flex items-center gap-2 text-sm text-night-100">
-            <input type="checkbox" checked={form.winner_stays_enabled} onChange={(e) => set('winner_stays_enabled', e.target.checked)} className="h-4 w-4 accent-[#e0b64f]" />
+            <input type="checkbox" checked={form.winner_stays_enabled} onChange={(e) => set('winner_stays_enabled', e.target.checked)} className="h-4 w-4 accent-brass-400" />
             Winner Stays game enabled
           </label>
         </Card>
@@ -169,7 +169,7 @@ async function supabaseUpdateTable(id: string, name: string, type: ClubTable['ta
 function Labeled({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-night-300">{label}</label>
+      <label className="mb-1.5 block text-xs font-semibold   text-night-300">{label}</label>
       {children}
     </div>
   );

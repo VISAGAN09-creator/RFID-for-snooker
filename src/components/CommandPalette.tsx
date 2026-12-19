@@ -4,6 +4,7 @@ import { Command, Search, CornerDownLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useClub } from '../lib/store';
 import { formatPaise } from '../lib/money';
+import { BRAND } from '../lib/brand';
 
 interface Item {
   id: string;
@@ -110,7 +111,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
             return (
               <React.Fragment key={item.id}>
                 {showSection && (
-                  <div className="px-3 pb-1 pt-2 text-[10px] font-bold uppercase tracking-wider text-night-400">{item.section}</div>
+                  <div className="px-3 pb-1 pt-2 text-[10px] font-bold   text-night-400">{item.section}</div>
                 )}
                 <button
                   onMouseEnter={() => setSel(i)} onClick={() => go(item)}
@@ -129,7 +130,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
           })}
         </div>
         <div className="flex items-center gap-2 border-t border-night-600/60 px-4 py-2 text-[10px] text-night-400">
-          <Command className="h-3 w-3" /> Navigate CueClub at speed
+          <Command className="h-3 w-3" /> Navigate {BRAND.shortName}
         </div>
       </motion.div>
     </motion.div>

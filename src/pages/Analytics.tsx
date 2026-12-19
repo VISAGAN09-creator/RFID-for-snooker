@@ -12,6 +12,7 @@ import { useToast } from '../components/Toast';
 import { formatPaise } from '../lib/money';
 import { fmtDurationMin, hourOfDayIST, isToday } from '../lib/time';
 import { toCsv, downloadCsv } from '../lib/csv';
+import { BRAND } from '../lib/brand';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -69,7 +70,7 @@ export function Analytics() {
 
   const exportCsv = () => {
     const rows = data.revenueByDay.map((r) => [r.day, r.rupees]);
-    downloadCsv(`cueclub-analytics-${range}d.csv`, toCsv(['day', 'revenue_rupees'], rows));
+    downloadCsv(`${BRAND.fileStem}-analytics-${range}d.csv`, toCsv(['day', 'revenue_rupees'], rows));
     toast('success', 'Analytics exported');
   };
 
@@ -103,22 +104,22 @@ export function Analytics() {
 
       <div className="mt-4 grid gap-4 xl:grid-cols-2">
         <Card>
-          <h3 className="mb-3 font-display text-sm font-bold uppercase tracking-wider text-night-100">Revenue by day</h3>
+          <h3 className="mb-3 font-display text-sm font-bold   text-night-100">Revenue by day</h3>
           {data.revenueByDay.length === 0 ? <EmptySmall /> : (
             <div className="h-56">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={data.revenueByDay}>
                   <defs>
                     <linearGradient id="rev" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#e0b64f" stopOpacity={0.4} />
-                      <stop offset="100%" stopColor="#e0b64f" stopOpacity={0} />
+                      <stop offset="0%" stopColor="var(--color-brass-400)" stopOpacity={0.4} />
+                      <stop offset="100%" stopColor="var(--color-brass-400)" stopOpacity={0} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid stroke="#232e38" strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="day" tick={{ fill: '#7b8fa3', fontSize: 10 }} tickLine={false} axisLine={false} interval={Math.max(0, Math.floor(data.revenueByDay.length / 8))} />
-                  <YAxis tick={{ fill: '#7b8fa3', fontSize: 10 }} tickLine={false} axisLine={false} width={40} />
-                  <Tooltip contentStyle={{ background: '#10161b', border: '1px solid #33414e', borderRadius: 8, fontSize: 12 }} formatter={(v) => [`₹${v}`, 'revenue']} />
-                  <Area type="monotone" dataKey="rupees" stroke="#e0b64f" strokeWidth={2} fill="url(#rev)" />
+                  <CartesianGrid stroke="var(--color-night-600)" strokeDasharray="3 3" vertical={false} />
+                  <XAxis dataKey="day" tick={{ fill: 'var(--color-night-300)', fontSize: 10 }} tickLine={false} axisLine={false} interval={Math.max(0, Math.floor(data.revenueByDay.length / 8))} />
+                  <YAxis tick={{ fill: 'var(--color-night-300)', fontSize: 10 }} tickLine={false} axisLine={false} width={40} />
+                  <Tooltip contentStyle={{ background: 'var(--color-night-800)', border: '1px solid var(--color-night-500)', borderRadius: 8, fontSize: 12 }} formatter={(v) => [`₹${v}`, 'revenue']} />
+                  <Area type="monotone" dataKey="rupees" stroke="var(--color-brass-400)" strokeWidth={2} fill="url(#rev)" />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
@@ -126,7 +127,7 @@ export function Analytics() {
         </Card>
 
         <Card>
-          <h3 className="mb-3 font-display text-sm font-bold uppercase tracking-wider text-night-100">Peak hours heatmap</h3>
+          <h3 className="mb-3 font-display text-sm font-bold   text-night-100">Peak hours heatmap</h3>
           <div className="overflow-x-auto">
             <div className="min-w-[420px]">
               {DAYS.map((d, di) => (
@@ -140,9 +141,11 @@ export function Analytics() {
                         <div key={h}
                           className="h-5 flex-1 rounded-[3px]"
                           style={{
-                            background: v === 0 ? '#10161b' : `rgba(224, 182, 79, ${0.12 + intensity * 0.85})`,
+                            background: v === 0
+                              ? 'var(--color-night-800)'
+                              : `color-mix(in oklab, var(--color-brass-400) ${18 + intensity * 72}%, var(--color-night-800))`,
                           }}
-                          title={`${d} ${h}:00 — ₹${Math.round(v)}`}
+                          title={`${d} ${h}:00: ₹${Math.round(v)}`}
                         />
                       );
                     })}
@@ -154,16 +157,16 @@ export function Analytics() {
         </Card>
 
         <Card>
-          <h3 className="mb-3 font-display text-sm font-bold uppercase tracking-wider text-night-100">Table utilisation (hours played)</h3>
+          <h3 className="mb-3 font-display text-sm font-bold   text-night-100">Table utilisation (hours played)</h3>
           {data.tableUse.length === 0 ? <EmptySmall /> : (
             <div className="h-56">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={data.tableUse}>
-                  <CartesianGrid stroke="#232e38" strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="name" tick={{ fill: '#7b8fa3', fontSize: 10 }} tickLine={false} axisLine={false} />
-                  <YAxis tick={{ fill: '#7b8fa3', fontSize: 10 }} tickLine={false} axisLine={false} width={36} />
-                  <Tooltip contentStyle={{ background: '#10161b', border: '1px solid #33414e', borderRadius: 8, fontSize: 12 }} formatter={(v) => [`${v} h`, 'played']} />
-                  <Bar dataKey="hours" fill="#2f5a45" radius={[6, 6, 0, 0]} />
+                  <CartesianGrid stroke="var(--color-night-600)" strokeDasharray="3 3" vertical={false} />
+                  <XAxis dataKey="name" tick={{ fill: 'var(--color-night-300)', fontSize: 10 }} tickLine={false} axisLine={false} />
+                  <YAxis tick={{ fill: 'var(--color-night-300)', fontSize: 10 }} tickLine={false} axisLine={false} width={36} />
+                  <Tooltip contentStyle={{ background: 'var(--color-night-800)', border: '1px solid var(--color-night-500)', borderRadius: 8, fontSize: 12 }} formatter={(v) => [`${v} h`, 'played']} />
+                  <Bar dataKey="hours" fill="var(--color-baize-400)" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -171,20 +174,20 @@ export function Analytics() {
         </Card>
 
         <Card>
-          <h3 className="mb-3 flex items-center gap-2 font-display text-sm font-bold uppercase tracking-wider text-night-100">
+          <h3 className="mb-3 flex items-center gap-2 font-display text-sm font-bold   text-night-100">
             <TrendingUp className="h-4 w-4 text-brass-400" /> Top-up vs usage
           </h3>
           <div className="grid grid-cols-2 gap-3">
             <div className="rounded-xl bg-success/10 p-4 text-center">
-              <div className="text-[10px] uppercase tracking-wider text-night-300">Top-ups in</div>
+              <div className="text-[10px]   text-night-300">Top-ups in</div>
               <div className="stat-num text-2xl text-success">{formatPaise(data.topups)}</div>
             </div>
             <div className="rounded-xl bg-brass-500/10 p-4 text-center">
-              <div className="text-[10px] uppercase tracking-wider text-night-300">Usage out</div>
+              <div className="text-[10px]   text-night-300">Usage out</div>
               <div className="stat-num text-2xl text-brass-400">{formatPaise(data.usage)}</div>
             </div>
           </div>
-          <h4 className="mb-2 mt-4 text-xs font-bold uppercase tracking-wider text-night-300">Top customers</h4>
+          <h4 className="mb-2 mt-4 text-xs font-bold   text-night-300">Top customers</h4>
           <ul className="space-y-1.5">
             {data.top.map((c, i) => (
               <li key={c.id} className="flex items-center justify-between text-sm">
@@ -198,7 +201,7 @@ export function Analytics() {
 
       {/* Daily close */}
       <Card className="mt-4">
-        <h3 className="mb-1 font-display text-sm font-bold uppercase tracking-wider text-night-100">Daily close</h3>
+        <h3 className="mb-1 font-display text-sm font-bold   text-night-100">Daily close</h3>
         <p className="mb-3 text-xs text-night-300">Cash vs UPI collected today across top-ups and canteen sales.</p>
         <DailyClose ledger={ledger} />
       </Card>
@@ -214,7 +217,7 @@ function DailyClose({ ledger }: { ledger: import('../lib/types').WalletTxn[] }) 
   const bonus = ledger.filter((l) => isToday(l.created_at) && l.txn_type === 'BONUS').reduce((a, l) => a + l.amount_paise, 0);
 
   const exportClose = () => {
-    downloadCsv(`cueclub-daily-close-${new Date().toLocaleDateString('en-CA')}.csv`,
+    downloadCsv(`${BRAND.fileStem}-daily-close-${new Date().toLocaleDateString('en-CA')}.csv`,
       toCsv(['metric', 'rupees'], [
         ['cash_collected', cash / 100], ['upi_collected', upi / 100],
         ['total_collected', (cash + upi) / 100], ['usage_debited', usage / 100],
@@ -226,19 +229,19 @@ function DailyClose({ ledger }: { ledger: import('../lib/types').WalletTxn[] }) 
     <div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div className="rounded-xl bg-night-700/50 p-4 text-center">
-          <div className="text-[10px] uppercase tracking-wider text-night-400">Cash collected</div>
+          <div className="text-[10px]   text-night-400">Cash collected</div>
           <div className="stat-num text-xl text-success">{formatPaise(cash)}</div>
         </div>
         <div className="rounded-xl bg-night-700/50 p-4 text-center">
-          <div className="text-[10px] uppercase tracking-wider text-night-400">UPI collected</div>
+          <div className="text-[10px]   text-night-400">UPI collected</div>
           <div className="stat-num text-xl text-info">{formatPaise(upi)}</div>
         </div>
         <div className="rounded-xl bg-night-700/50 p-4 text-center">
-          <div className="text-[10px] uppercase tracking-wider text-night-400">Usage today</div>
+          <div className="text-[10px]   text-night-400">Usage today</div>
           <div className="stat-num text-xl text-brass-400">{formatPaise(usage)}</div>
         </div>
         <div className="rounded-xl bg-night-700/50 p-4 text-center">
-          <div className="text-[10px] uppercase tracking-wider text-night-400">Bonus credit</div>
+          <div className="text-[10px]   text-night-400">Bonus credit</div>
           <div className="stat-num text-xl text-warning">{formatPaise(bonus)}</div>
         </div>
       </div>
@@ -253,7 +256,7 @@ function BigStat({ icon, label, value, gold = false }: {
   return (
     <Card className="p-4">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold uppercase tracking-wide text-night-300">{label}</span>
+        <span className="text-xs font-semibold   text-night-300">{label}</span>
         <span className="text-brass-400">{icon}</span>
       </div>
       <div className={`stat-num mt-2 text-2xl ${gold ? 'text-brass-400' : 'text-night-100'}`}>{value}</div>

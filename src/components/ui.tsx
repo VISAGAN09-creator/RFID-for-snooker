@@ -57,8 +57,12 @@ export function Badge({ children, color, className = '' }: {
 }) {
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide ${className}`}
-      style={color ? { background: `${color}1e`, color, border: `1px solid ${color}44` } : undefined}
+      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ${className}`}
+      style={color ? {
+        background: `color-mix(in oklab, ${color} 12%, transparent)`,
+        color,
+        border: `1px solid color-mix(in oklab, ${color} 28%, transparent)`,
+      } : undefined}
     >
       {children}
     </span>
@@ -170,14 +174,22 @@ export function CountUp({ value, format }: { value: number; format: (n: number) 
 
 export function Avatar({ name, size = 40, color }: { name: string; size?: number; color?: string }) {
   const initials = name.split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase();
-  const hues = ['#2f5a45', '#8a6d2f', '#33414e', '#3f7358', '#a9853d'];
+  const hues = [
+    'var(--color-baize-500)',
+    'var(--color-brass-700)',
+    'var(--color-night-500)',
+    'var(--color-baize-400)',
+    'var(--color-brass-600)',
+  ];
   const h = hues[name.length % hues.length];
   return (
     <div
       className="flex shrink-0 items-center justify-center rounded-full font-display font-bold"
       style={{
         width: size, height: size, fontSize: size * 0.38,
-        background: color ?? h, color: '#f6e0ab', border: '1px solid rgba(224,182,79,0.3)',
+        background: color ?? h,
+        color: 'var(--color-brass-100)',
+        border: '1px solid color-mix(in oklab, var(--color-brass-400) 30%, transparent)',
       }}
     >
       {initials}

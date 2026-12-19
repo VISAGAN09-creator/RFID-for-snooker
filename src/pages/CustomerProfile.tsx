@@ -136,7 +136,7 @@ export function CustomerProfile() {
 
         <div className="space-y-4">
           <Card>
-            <h3 className="mb-3 flex items-center gap-2 font-display text-sm font-bold uppercase tracking-wider text-night-100">
+            <h3 className="mb-3 flex items-center gap-2 font-display text-sm font-bold   text-night-100">
               <History className="h-4 w-4 text-brass-400" /> Timeline
             </h3>
             {custLedger.length === 0 ? (
@@ -197,7 +197,7 @@ function Stat({ icon, label, value, gold = false }: {
 }) {
   return (
     <div className="rounded-xl bg-night-700/50 px-3 py-2">
-      <div className="flex items-center gap-1 text-[10px] uppercase tracking-wider text-night-400">{icon} {label}</div>
+      <div className="flex items-center gap-1 text-[10px]   text-night-400">{icon} {label}</div>
       <div className={`mt-0.5 text-sm font-bold ${gold ? 'text-brass-400' : 'text-night-100'}`}>{value}</div>
     </div>
   );

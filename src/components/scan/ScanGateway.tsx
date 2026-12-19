@@ -116,7 +116,7 @@ export function ScanGateway({ children }: { children: React.ReactNode }) {
     setStopCandidate(null);
     try {
       const res = await api.stopSession(sessionId, staff);
-      pushActivity({ id: `sp-${Date.now()}`, kind: 'SESSION_STOP', message: `${customer.name} finished — ₹${(res.charge / 100).toFixed(0)} charged`, at: new Date().toISOString() });
+      pushActivity({ id: `sp-${Date.now()}`, kind: 'SESSION_STOP', message: `${customer.name} finished. ₹${(res.charge / 100).toFixed(0)} charged`, at: new Date().toISOString() });
       toast('success', 'Session complete', `${res.minutes} min · ₹${(res.charge / 100).toFixed(0)} · balance ₹${(res.balance / 100).toFixed(0)}`);
       await refresh();
     } catch (e) {
@@ -131,7 +131,7 @@ export function ScanGateway({ children }: { children: React.ReactNode }) {
       {/* Pick-a-table modal */}
       <AnimatePresence>
         {pendingStart && (
-          <Modal onClose={() => setPendingStart(null)} title={`Start session — ${pendingStart.name}`}>
+          <Modal onClose={() => setPendingStart(null)} title={`Start session for ${pendingStart.name}`}>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {tables.filter((t) => t.status === 'FREE').map((t) => (
                 <button
@@ -227,9 +227,9 @@ function Modal({ title, children, onClose }: { title: string; children: React.Re
 
 function MiniTable() {
   return (
-    <svg viewBox="0 0 60 32" className="h-10 w-16">
-      <rect x="1" y="1" width="58" height="30" rx="4" fill="#1a3527" stroke="#c9a349" strokeWidth="1.5" />
-      <circle cx="30" cy="16" r="3" fill="#e0b64f" />
+    <svg aria-hidden="true" focusable="false" viewBox="0 0 60 32" className="h-10 w-16">
+      <rect x="1" y="1" width="58" height="30" rx="4" fill="var(--color-baize-700)" stroke="var(--color-brass-500)" strokeWidth="1.5" />
+      <circle cx="30" cy="16" r="3" fill="var(--color-brass-400)" />
     </svg>
   );
 }
