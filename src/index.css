@@ -1,0 +1,87 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  html.light {
+    color-scheme: light;
+  }
+
+  html {
+    @apply antialiased;
+  }
+
+  body {
+    @apply bg-baize-950 text-night-100 font-sans;
+    background-image: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(47, 90, 69, 0.25), transparent),
+      radial-gradient(ellipse 60% 40% at 90% 100%, rgba(201, 163, 73, 0.06), transparent);
+  }
+
+  html.light body {
+    @apply text-night-800 bg-[#f2f4f1];
+    background-image: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(35, 70, 54, 0.08), transparent);
+  }
+
+  h1, h2, h3, h4 {
+    @apply font-display;
+    letter-spacing: -0.01em;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply bg-night-600 rounded-full;
+  }
+  html.light ::-webkit-scrollbar-thumb {
+    @apply bg-night-300;
+  }
+
+  input, select, textarea {
+    @apply bg-night-800/80 border border-night-600 rounded-lg px-3 py-2 text-sm text-night-100 placeholder-night-400 outline-none transition-colors;
+  }
+  input:focus, select:focus, textarea:focus {
+    @apply border-brass-500 ring-1 ring-brass-500/40;
+  }
+  html.light input, html.light select, html.light textarea {
+    @apply bg-white border-night-200 text-night-800;
+  }
+}
+
+@layer components {
+  /* Felt-texture noise for large surfaces */
+  .felt {
+    position: relative;
+  }
+  .felt::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.5;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.04 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  .surface {
+    @apply bg-night-800/60 border border-night-600/60 backdrop-blur-sm rounded-2xl;
+  }
+  html.light .surface {
+    @apply bg-white border-night-200 shadow-sm;
+  }
+
+  .text-brass {
+    @apply text-brass-400;
+  }
+
+  .stat-num {
+    @apply font-display font-bold tabular-nums;
+  }
+}
