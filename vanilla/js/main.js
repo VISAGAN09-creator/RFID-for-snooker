@@ -144,6 +144,13 @@ async function renderApp() {
 
 // Init
 applyTheme(localStorage.getItem(BRAND.themeStorageKey) === 'dark');
+document.addEventListener('click', (event) => {
+  const link = event.target instanceof Element ? event.target.closest('a[href^="#/"]') : null;
+  if (!link) return;
+  event.preventDefault();
+  const hash = link.getAttribute('href');
+  if (hash) location.hash = hash;
+});
 window.addEventListener('hashchange', renderApp);
 window.addEventListener('keydown', (e) => {
   if (e.key === 'F9') {
