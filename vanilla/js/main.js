@@ -14,6 +14,8 @@ import { renderAnalytics } from './pages/analytics.js';
 import { renderStaff } from './pages/staff.js';
 import { renderAudit } from './pages/audit.js';
 import { renderSettings } from './pages/settings.js';
+import { renderCustomerProfile } from './pages/customerProfile.js';
+import { escapeHtml, showToast } from './utils.js';
 
 const ROUTES = [
   { id: 'live', label: 'Live Floor', group: 'Floor', render: renderLiveFloor },
@@ -38,6 +40,9 @@ function applyTheme(dark) {
 
 function getCurrentRoute() {
   const hash = (location.hash || '#/live').replace(/^#\/?/, '');
+  if (hash.startsWith('customer/')) {
+    return { id: 'customers', label: 'Customer Profile', render: renderCustomerProfile };
+  }
   return ROUTES.find((r) => r.id === hash) || ROUTES[0];
 }
 
@@ -112,7 +117,7 @@ function renderTopbar(route) {
   });
 }
 
-function renderApp() {
+async function renderApp() {
   const route = getCurrentRoute();
   renderSidebar(route.id);
   renderTopbar(route);
@@ -120,7 +125,21 @@ function renderApp() {
   content.style.animation = 'none';
   void content.offsetHeight;
   content.style.animation = '';
-  route.render(content);
+  try {
+    await route.render(content);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'The requested page could not be loaded.';
+    console.error(`Unable to render ${route.label}:`, error);
+    content.innerHTML = `
+      <div class="card" role="alert">
+        <h2>Unable to load ${escapeHtml(route.label)}</h2>
+        <p style="margin:8px 0 16px;color:var(--color-muted);">${escapeHtml(message)}</p>
+        <button class="btn btn-primary" id="btn-retry-page">Try again</button>
+      </div>
+    `;
+    content.querySelector('#btn-retry-page').addEventListener('click', () => { void renderApp(); });
+    showToast(message, true);
+  }
 }
 
 // Init

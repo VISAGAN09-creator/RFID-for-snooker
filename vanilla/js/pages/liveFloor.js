@@ -71,12 +71,13 @@ function getAsiaTime() {
   }) + ' IST';
 }
 
-function updateLiveTimers(tables) {
+function updateLiveTimers(tables, settings) {
   const clockEl = document.getElementById('asia-clock');
   if (clockEl) clockEl.textContent = getAsiaTime();
   tables.forEach((t) => {
     if (!t.started_at || (t.status !== 'playing' && t.status !== 'winner_stays')) return;
-    const elapsedSec = Math.max(0, Math.floor((Date.now() - new Date(t.started_at).getTime()) / 1000));
+    const timeBase = t.session_status === 'paused' ? t.session_paused_at : (t.session_started_at || t.started_at);
+    const elapsedSec = Math.max(0, Math.floor((Date.now() - new Date(timeBase).getTime()) / 1000));
     const timerEl = document.querySelector(`[data-timer-id="${t.id}"]`);
     const billEl = document.querySelector(`[data-bill-id="${t.id}"]`);
     const slotEl = document.querySelector(`[data-slot-id="${t.id}"]`);
@@ -86,7 +87,7 @@ function updateLiveTimers(tables) {
       const runningBill = t.game_type === 'winner_stays'
         ? (Number(t.streak) || 1) * (Number(t.frame_rate) || 60)
         : t.slot_minutes > 0
-          ? Math.round((t.slot_minutes / 60) * 300)
+          ? Math.round((t.slot_minutes / Math.max(1, Number(settings.slot_minutes)) * Number(settings.slot_price)))
           : Math.round((elapsedSec / 60) * (Number(t.rate_per_min) || 5));
       billEl.textContent = formatMoney(runningBill);
     }
@@ -112,10 +113,24 @@ export async function renderLiveFloor(container) {
     liveTimerInterval = null;
   }
 
-  const tables = await apiGet('tables.php', DEMO_STATE.tables);
-  const ledger = await apiGet('ledger.php', DEMO_STATE.ledger);
+  const [tables, ledger, customers, cards, settings, analytics] = await Promise.all([
+    apiGet('tables.php'),
+    apiGet('ledger.php'),
+    apiGet('customers.php'),
+    apiGet('cards.php'),
+    apiGet('admin.php?type=settings'),
+    apiGet('admin.php?type=analytics&days=7'),
+  ]);
+  DEMO_STATE.customers = customers;
+  DEMO_STATE.cards = cards;
   const activeCount = tables.filter((t) => t.status === 'playing' || t.status === 'winner_stays').length;
-  const lowBalCount = tables.filter((t) => t.status === 'playing' && Number(t.balance) < 200).length;
+  const lowBalanceThreshold = Number(settings.per_minute_rate) * Number(settings.low_balance_alert_minutes);
+  const lowBalCount = tables.filter((table) => {
+    if (table.status !== 'playing') return false;
+    const customer = customers.find((item) => item.card_uid === table.card_uid);
+    return customer && Number(customer.balance) < lowBalanceThreshold;
+  }).length;
+  const todayRevenue = Number(analytics.payments?.upi || 0) + Number(analytics.payments?.cash || 0);
 
   container.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:20px;flex-wrap:wrap;gap:12px;">
@@ -133,8 +148,8 @@ export async function renderLiveFloor(container) {
       <div class="card kpi-card">
         <span class="kpi-label">Today's Revenue</span>
         <div style="display:flex;align-items:baseline;justify-content:space-between;">
-          <span class="kpi-value mono">${formatMoney(4820)}</span>
-          <span class="badge badge-ok">↗ +14%</span>
+          <span class="kpi-value mono">${formatMoney(todayRevenue)}</span>
+          <span class="badge">Cash + UPI top-ups</span>
         </div>
       </div>
       <div class="card kpi-card">
@@ -163,11 +178,14 @@ export async function renderLiveFloor(container) {
     <div style="display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:20px;align-items:start;">
       <div class="grid-2">
         ${tables.map((t) => {
-          const elapsedSec = t.started_at ? Math.floor((Date.now() - new Date(t.started_at).getTime()) / 1000) : 0;
+          const timeBase = t.session_status === 'paused' ? t.session_paused_at : (t.session_started_at || t.started_at);
+          const elapsedSec = timeBase ? Math.floor((Date.now() - new Date(timeBase).getTime()) / 1000) : 0;
+          const currentCustomer = customers.find((customer) => customer.card_uid === t.card_uid);
+          const walletBalance = currentCustomer ? currentCustomer.balance : t.balance;
           const runningBill = t.game_type === 'winner_stays'
             ? (Number(t.streak) || 1) * (Number(t.frame_rate) || 60)
             : t.slot_minutes > 0
-              ? Math.round((t.slot_minutes / 60) * 300)
+              ? Math.round((t.slot_minutes / Math.max(1, Number(settings.slot_minutes)) * Number(settings.slot_price)))
               : Math.round((elapsedSec / 60) * (Number(t.rate_per_min) || 5));
           const badgeClass = t.status === 'playing' ? 'badge-ok'
             : t.status === 'winner_stays' ? 'badge-accent'
@@ -184,13 +202,13 @@ export async function renderLiveFloor(container) {
               ${snookerTableSvg(t.status, t.id)}
               <div style="display:flex;justify-content:space-between;font-size:13px;margin:8px 0;">
                 <span>Player: <strong>${escapeHtml(t.player || '—')}</strong></span>
-                <span class="mono" data-timer-id="${t.id}">${t.started_at ? formatDuration(elapsedSec) : '00:00'}</span>
+                <span class="mono" data-timer-id="${t.id}">${timeBase ? formatDuration(elapsedSec) : '00:00'}</span>
               </div>
               <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:14px;">
                 <span>Bill: <strong class="mono" data-bill-id="${t.id}">${formatMoney(runningBill)}</strong></span>
-                <span>Wallet: <strong class="mono">${t.player ? formatMoney(t.balance) : '—'}</strong></span>
+                <span>Wallet: <strong class="mono">${t.player ? formatMoney(walletBalance) : '—'}</strong></span>
               </div>
-              ${t.slot_minutes && t.started_at ? `<div style="margin-bottom:10px;"><span class="badge" data-slot-id="${t.id}">Left: ${formatDuration(Math.max(0, t.slot_minutes * 60 - elapsedSec))}</span></div>` : ''}
+              ${t.slot_minutes && timeBase ? `<div style="margin-bottom:10px;"><span class="badge" data-slot-id="${t.id}">Left: ${formatDuration(Math.max(0, t.slot_minutes * 60 - elapsedSec))}</span></div>` : ''}
               <div style="display:flex;gap:8px;align-items:center;">
                 ${t.status === 'free'
                   ? `<select class="select" data-slot-select="${t.id}" style="width:auto;padding:4px 8px;font-size:12px;">
@@ -200,7 +218,13 @@ export async function renderLiveFloor(container) {
                        <option value="90">90m Slot</option>
                      </select>
                      <button class="btn btn-primary btn-sm" data-action="start" data-id="${t.id}">Start Session</button>`
-                  : `<button class="btn btn-danger btn-sm" data-action="stop" data-id="${t.id}">Stop & Bill</button>`}
+                  : t.status === 'playing'
+                    ? `${t.session_status === 'paused'
+                      ? `<button class="btn btn-sm" data-action="resume" data-session-id="${escapeHtml(t.session_id)}">Resume</button>`
+                      : `<button class="btn btn-sm" data-action="pause" data-session-id="${escapeHtml(t.session_id)}">Pause</button>
+                         ${Number(t.slot_minutes) > 0 ? `<button class="btn btn-sm" data-action="extend" data-session-id="${escapeHtml(t.session_id)}">Extend slot</button>` : ''}`}
+                       <button class="btn btn-danger btn-sm" data-action="stop" data-id="${t.id}">Stop & Bill</button>`
+                    : `<span class="badge">${t.status === 'reserved' ? 'Reservation' : t.status === 'maintenance' ? 'Unavailable' : 'Managed separately'}</span>`}
               </div>
             </div>
           `;
@@ -226,7 +250,7 @@ export async function renderLiveFloor(container) {
     </div>
   `;
 
-  liveTimerInterval = setInterval(() => updateLiveTimers(tables), 1000);
+  liveTimerInterval = setInterval(() => updateLiveTimers(tables, settings), 1000);
 
   container.querySelectorAll('[data-action="start"]').forEach((btn) => {
     btn.addEventListener('click', async () => {
@@ -237,47 +261,46 @@ export async function renderLiveFloor(container) {
       if (!uid) return;
 
       const card = DEMO_STATE.cards.find((c) => c.uid.toUpperCase() === uid.trim().toUpperCase());
-      const cust = DEMO_STATE.customers.find((c) => c.card_uid.toUpperCase() === uid.trim().toUpperCase());
+      const cust = DEMO_STATE.customers.find((c) => c.card_uid && c.card_uid.toUpperCase() === uid.trim().toUpperCase());
       if (!card || card.status === 'blocked' || !cust) {
         playSound('error');
         return showToast('Card blocked or unknown — cannot start!', true);
       }
 
-      const t = DEMO_STATE.tables.find((x) => x.id === id);
-      const requiredAmount = slotMinutes > 0 ? Math.round((slotMinutes / 60) * 300) : 50;
-
-      if (Number(cust.balance) < requiredAmount) {
-        playSound('error');
-        return showToast(`Insufficient balance (${formatMoney(cust.balance)}). Need ${formatMoney(requiredAmount)}.`, true);
-      }
-
-      if (slotMinutes > 0) {
-        cust.balance -= requiredAmount;
-        card.balance = cust.balance;
-        DEMO_STATE.ledger.unshift({
-          id: 'l' + Date.now(),
-          time: new Date().toISOString(),
-          customer: cust.name,
-          type: 'slot',
-          method: 'Wallet',
-          amount: -requiredAmount,
-          balance_after: cust.balance,
-          note: `${t ? t.name : 'Table'} (${slotMinutes}m slot)`,
-        });
-      }
-
       alertedSlots.delete(id);
-      if (t) {
-        t.slot_minutes = slotMinutes;
-        t.balance = cust.balance;
-      }
       try {
-        await apiPost('tables.php', { action: 'start', id, player: cust.name, slot_minutes: slotMinutes });
+        const result = await apiPost('tables.php', {
+          action: 'start',
+          id,
+          player: cust.name,
+          card_uid: card.uid,
+          slot_minutes: slotMinutes,
+        });
         playSound('success');
-        showToast(slotMinutes ? `Charged ${formatMoney(requiredAmount)} & started ${slotMinutes}m slot` : `Started session for ${cust.name}`);
+        showToast(result.charge
+          ? `Charged ${formatMoney(result.charge)} & started ${result.slot_minutes}m slot`
+          : `Started session for ${cust.name}`);
         renderLiveFloor(container);
       } catch (e) {
         showToast(e.message, true);
+      }
+    });
+  });
+
+  container.querySelectorAll('[data-action="pause"], [data-action="resume"], [data-action="extend"]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      try {
+        const result = await apiPost('sessions.php', {
+          action: btn.dataset.action,
+          session_id: btn.dataset.sessionId,
+        });
+        const message = btn.dataset.action === 'pause' ? 'Session paused'
+          : btn.dataset.action === 'resume' ? 'Session resumed'
+            : `Added ${result.minutes} minutes to the prepaid slot`;
+        showToast(message);
+        renderLiveFloor(container);
+      } catch (error) {
+        showToast(error instanceof Error ? error.message : 'Session update failed', true);
       }
     });
   });
@@ -286,11 +309,9 @@ export async function renderLiveFloor(container) {
     btn.addEventListener('click', async () => {
       const id = btn.dataset.id;
       alertedSlots.delete(id);
-      const t = DEMO_STATE.tables.find((x) => x.id === id);
-      if (t) t.slot_minutes = 0;
       try {
-        await apiPost('tables.php', { action: 'stop', id });
-        showToast('Stopped & billed table');
+        const result = await apiPost('tables.php', { action: 'stop', id });
+        showToast(`Session complete · charged ${formatMoney(result.charge)}`);
         renderLiveFloor(container);
       } catch (e) {
         showToast(e.message, true);

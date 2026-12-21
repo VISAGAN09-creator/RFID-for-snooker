@@ -2,7 +2,7 @@ import { apiGet, DEMO_STATE } from '../data.js';
 import { escapeHtml } from '../utils.js';
 
 export async function renderStaff(container) {
-  const staff = await apiGet('admin.php?type=staff', DEMO_STATE.staff);
+  const staff = await apiGet('admin.php?type=staff');
   container.innerHTML = `
     <div class="table-wrap">
       <table class="data-table">

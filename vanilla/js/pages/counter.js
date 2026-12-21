@@ -2,7 +2,7 @@ import { apiGet, apiPost, DEMO_STATE } from '../data.js';
 import { escapeHtml, formatMoney, showToast } from '../utils.js';
 
 export async function renderCounter(container) {
-  const customers = await apiGet('customers.php', DEMO_STATE.customers);
+  const customers = await apiGet('customers.php');
   let selectedCustomer = customers[0] || null;
   let searchQuery = '';
 
@@ -123,35 +123,41 @@ export async function renderCounter(container) {
       });
     });
 
-    container.querySelector('#btn-recharge').addEventListener('click', async () => {
+    container.querySelector('#btn-recharge').addEventListener('click', async (event) => {
       if (!selectedCustomer) return showToast('Select a customer first', true);
       const amount = Number(container.querySelector('#recharge-amount').value || 0);
       const method = container.querySelector('#recharge-method').value;
       if (amount < 200) return showToast('Minimum top-up is ₹200', true);
+      const button = event.currentTarget;
+      button.disabled = true;
       try {
         await apiPost('topup.php', { customer_id: selectedCustomer.id, amount, method });
         showToast(`Added ${formatMoney(amount)} (${method}) to ${selectedCustomer.name}`);
-        renderCounter(container);
+        await renderCounter(container);
       } catch (e) {
-        showToast(e.message, true);
+        button.disabled = false;
+        showToast(e instanceof Error ? e.message : 'Top-up failed', true);
       }
     });
 
-    container.querySelector('#btn-issue-card').addEventListener('click', async () => {
+    container.querySelector('#btn-issue-card').addEventListener('click', async (event) => {
       const name = container.querySelector('#new-cust-name').value.trim();
       const phone = container.querySelector('#new-cust-phone').value.trim();
       const card_uid = container.querySelector('#new-cust-uid').value.trim().toUpperCase();
       const balance = Number(container.querySelector('#new-cust-bal').value || 0);
       if (!name || !card_uid) return showToast('Name and Card UID are required', true);
+      const button = event.currentTarget;
+      button.disabled = true;
       try {
         await apiPost('customers.php', { name, phone, card_uid, balance });
         showToast(`Issued ${card_uid} to ${name}`);
-        renderCounter(container);
+        await renderCounter(container);
       } catch (e) {
-        showToast(e.message, true);
+        button.disabled = false;
+        showToast(e instanceof Error ? e.message : 'Could not issue card', true);
       }
     });
-    container.querySelector('#btn-ws-settle').addEventListener('click', async () => {
+    container.querySelector('#btn-ws-settle').addEventListener('click', async (event) => {
       if (!selectedCustomer) return showToast('Select a customer first', true);
       const wins = Number(container.querySelector('#ws-wins').value || 0);
       const losses = Number(container.querySelector('#ws-losses').value || 0);
@@ -161,26 +167,21 @@ export async function renderCounter(container) {
       if (Number(selectedCustomer.balance) < totalDebit) {
         return showToast(`Insufficient balance (${formatMoney(selectedCustomer.balance)}). Need ${formatMoney(totalDebit)}.`, true);
       }
-      selectedCustomer.balance -= totalDebit;
-      const wsTable = DEMO_STATE.tables.find((t) => t.game_type === 'winner_stays');
-      if (wsTable) {
-        wsTable.status = 'free';
-        wsTable.player = null;
-        wsTable.started_at = null;
-        wsTable.streak = 0;
+      const button = event.currentTarget;
+      button.disabled = true;
+      try {
+        await apiPost('winner_stays.php', {
+          action: 'settle',
+          customer_id: selectedCustomer.id,
+          amount: totalDebit,
+          reason: `Winner Stays Settlement (${wins}W / ${losses}L @ ₹${rate})`,
+        });
+        showToast(`Debited ${formatMoney(totalDebit)} from ${selectedCustomer.name} (${wins}W / ${losses}L)`);
+        await renderCounter(container);
+      } catch (error) {
+        button.disabled = false;
+        showToast(error instanceof Error ? error.message : 'Settlement failed', true);
       }
-      DEMO_STATE.ledger.unshift({
-        id: 'l' + Date.now(),
-        time: new Date().toISOString(),
-        customer: selectedCustomer.name,
-        type: 'frame',
-        method: 'Wallet',
-        amount: -totalDebit,
-        balance_after: selectedCustomer.balance,
-        note: `Winner Stays Settlement (${wins}W / ${losses}L @ ₹${rate})`,
-      });
-      showToast(`Debited ${formatMoney(totalDebit)} from ${selectedCustomer.name} (${wins}W / ${losses}L)`);
-      renderCounter(container);
     });
   };
 

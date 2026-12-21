@@ -2,7 +2,7 @@ import { apiGet, DEMO_STATE } from '../data.js';
 import { escapeHtml, formatDateTime } from '../utils.js';
 
 export async function renderAudit(container) {
-  const audit = await apiGet('admin.php?type=audit', DEMO_STATE.audit);
+  const audit = await apiGet('admin.php?type=audit');
   container.innerHTML = `
     <div class="table-wrap">
       <table class="data-table">

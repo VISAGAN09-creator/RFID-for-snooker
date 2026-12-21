@@ -1,41 +1,60 @@
 <?php
 require_once __DIR__ . '/db.php';
+requireMethod('POST');
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $body = getJsonBody();
-    $customerId = $body['customer_id'] ?? '';
-    $amount = floatval($body['amount'] ?? 0);
-    $method = $body['method'] ?? 'UPI';
+$body = getJsonBody();
+$customerId = trim($body['customer_id'] ?? '');
+$amount = filter_var($body['amount'] ?? null, FILTER_VALIDATE_FLOAT);
+$method = strtoupper(trim($body['method'] ?? 'UPI'));
+$key = trim($body['idempotency_key'] ?? '');
 
-    if (!$customerId || $amount <= 0) {
-        http_response_code(400);
-        echo json_encode(['error' => 'Invalid customer or amount']);
-        exit;
-    }
-
-    $pdo->beginTransaction();
-    try {
-        $stmt = $pdo->prepare('SELECT * FROM customers WHERE id = ? FOR UPDATE');
-        $stmt->execute([$customerId]);
-        $cust = $stmt->fetch();
-        if (!$cust) {
-            throw new Exception('Customer not found');
-        }
-
-        $newBal = floatval($cust['balance']) + $amount;
-        $pdo->prepare('UPDATE customers SET balance = ? WHERE id = ?')->execute([$newBal, $customerId]);
-        $pdo->prepare('UPDATE cards SET balance = ? WHERE uid = ?')->execute([$newBal, $cust['card_uid']]);
-
-        $lid = 'l' . time() . rand(10, 99);
-        $pdo->prepare("INSERT INTO wallet_transactions (id, customer, type, method, amount, balance_after, note) VALUES (?, ?, 'topup', ?, ?, ?, 'Counter recharge')")
-            ->execute([$lid, $cust['name'], $method, $amount, $newBal]);
-
-        $pdo->commit();
-        echo json_encode(['ok' => true, 'balance' => $newBal]);
-    } catch (Exception $e) {
-        $pdo->rollBack();
-        http_response_code(500);
-        echo json_encode(['error' => $e->getMessage()]);
-    }
-    exit;
+if ($customerId === '' || $amount === false || !is_finite((float) $amount) || $amount <= 0) {
+    jsonResponse(['error' => 'Enter a valid customer and top-up amount.'], 400);
 }
+if (!in_array($method, ['UPI', 'CASH'], true)) {
+    jsonResponse(['error' => 'Payment method must be Cash or UPI.'], 400);
+}
+$method = $method === 'CASH' ? 'Cash' : 'UPI';
+if ($key !== '') {
+    $existing = $pdo->prepare(
+        'SELECT balance_after FROM wallet_transactions WHERE idempotency_key = ? LIMIT 1'
+    );
+    $existing->execute([$key . ':topup']);
+    $entry = $existing->fetch();
+    if ($entry) {
+        jsonResponse(['ok' => true, 'balance' => (float) $entry['balance_after'], 'bonus' => 0, 'duplicate' => true]);
+    }
+}
+
+$pdo->beginTransaction();
+$stmt = $pdo->prepare('SELECT id, name, balance, card_uid FROM customers WHERE id = ? FOR UPDATE');
+$stmt->execute([$customerId]);
+$customer = $stmt->fetch();
+if (!$customer) {
+    $pdo->rollBack();
+    jsonResponse(['error' => 'Customer not found.'], 404);
+}
+
+$amount = round((float) $amount, 2);
+$balance = round((float) $customer['balance'] + $amount, 2);
+$bonusRule = $pdo->prepare(
+    'SELECT bonus_amount FROM bonus_rules
+     WHERE active = 1 AND min_recharge <= ?
+     ORDER BY min_recharge DESC LIMIT 1'
+);
+$bonusRule->execute([$amount]);
+$bonus = (float) ($bonusRule->fetchColumn() ?: 0);
+$newBalance = round($balance + $bonus, 2);
+
+$pdo->prepare('UPDATE customers SET balance = ?, last_visit_at = NOW() WHERE id = ?')
+    ->execute([$newBalance, $customerId]);
+$pdo->prepare('UPDATE cards SET balance = ? WHERE uid = ?')
+    ->execute([$newBalance, $customer['card_uid']]);
+recordWalletTransaction($pdo, $customer['name'], 'topup', $method, $amount, $balance, 'Counter recharge', $key ? $key . ':topup' : null);
+if ($bonus > 0) {
+    recordWalletTransaction($pdo, $customer['name'], 'bonus', 'Bonus', $bonus, $newBalance, 'Recharge bonus', $key ? $key . ':bonus' : null);
+}
+recordAudit($pdo, 'Wallet recharge', $customer['name'] . ': ' . number_format($amount, 2) . ' (' . $method . ')');
+$pdo->commit();
+
+jsonResponse(['ok' => true, 'balance' => $newBalance, 'bonus' => $bonus]);

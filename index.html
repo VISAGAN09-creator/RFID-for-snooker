@@ -1,30 +1,37 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="manifest" href="/manifest.webmanifest" />
+    <base href="vanilla/" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="__BRAND_THEME_COLOR__" />
-    <meta name="application-name" content="__BRAND_SHORT_NAME__" />
-    <meta name="description" content="__BRAND_DESCRIPTION__" />
-    <title>__BRAND_SHORT_NAME__</title>
+    <meta name="theme-color" content="#ffff00" />
+    <meta name="application-name" content="BS Academy" />
+    <meta name="description" content="Live floor, booking, member and wallet operations for a snooker academy." />
+    <title>BS Academy — Best Snooker Academy</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap"
       rel="stylesheet"
     />
-    <meta property="og:site_name" content="__BRAND_FULL_NAME__" />
-    <meta property="og:title" content="__BRAND_FULL_NAME__" />
-    <meta property="og:description" content="__BRAND_DESCRIPTION__" />
-    <meta property="og:type" content="website" />
-    <meta name="twitter:card" content="summary">
-    <meta name="twitter:title" content="__BRAND_FULL_NAME__" />
-    <meta name="twitter:description" content="__BRAND_DESCRIPTION__" />
+    <link rel="stylesheet" href="css/tokens.css" />
+    <link rel="stylesheet" href="css/app.css" />
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+    <div id="splash-screen" class="splash-screen">
+      <img src="assets/logo.jpg" alt="Best Snooker Academy" class="splash-logo" />
+      <div class="splash-text">BEST SNOOKER ACADEMY</div>
+    </div>
+    <div id="app" class="app-shell">
+      <aside id="sidebar" class="sidebar"></aside>
+      <div class="main-wrap">
+        <header id="topbar" class="topbar"></header>
+        <main id="page-content" class="page-content"></main>
+      </div>
+    </div>
+    <div id="modal-root"></div>
+    <div id="tap-overlay-root"></div>
+    <div id="toast-root" class="toast-root"></div>
+    <script type="module" src="js/main.js"></script>
   </body>
 </html>

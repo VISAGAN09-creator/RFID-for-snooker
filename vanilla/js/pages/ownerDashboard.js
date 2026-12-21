@@ -2,10 +2,13 @@ import { apiGet, apiPost, DEMO_STATE } from '../data.js';
 import { escapeHtml, exportCsv, formatDateTime, formatDuration, formatMoney, showToast } from '../utils.js';
 
 export async function renderOwnerDashboard(container) {
-  const tables = await apiGet('tables.php', DEMO_STATE.tables);
-  const ledger = await apiGet('ledger.php', DEMO_STATE.ledger);
-  const audit = await apiGet('admin.php?type=audit', DEMO_STATE.audit);
-  const customers = await apiGet('customers.php', DEMO_STATE.customers);
+  const [tables, ledger, audit, customers] = await Promise.all([
+    apiGet('tables.php'),
+    apiGet('ledger.php'),
+    apiGet('admin.php?type=audit'),
+    apiGet('customers.php'),
+  ]);
+  DEMO_STATE.audit = audit;
 
   const activeTables = tables.filter((t) => t.status === 'playing' || t.status === 'winner_stays');
   const totalWalletLiability = customers.reduce((sum, c) => sum + Number(c.balance || 0), 0);
@@ -130,52 +133,42 @@ export async function renderOwnerDashboard(container) {
     exportCsv('owner-daily-close.csv', ledger);
   });
 
-  container.querySelector('#btn-owner-adj').addEventListener('click', () => {
+  container.querySelector('#btn-owner-adj').addEventListener('click', async () => {
     const cid = container.querySelector('#owner-adj-cust').value;
     const amt = Number(container.querySelector('#owner-adj-amt').value || 0);
     const reason = container.querySelector('#owner-adj-reason').value.trim();
     if (!reason) return showToast('Mandatory reason is required for owner adjustments', true);
-    const cust = DEMO_STATE.customers.find((c) => c.id === cid);
+    const cust = customers.find((c) => c.id === cid);
     if (!cust || amt === 0) return showToast('Enter a valid amount', true);
-    cust.balance = Math.max(0, Number(cust.balance) + amt);
-    DEMO_STATE.ledger.unshift({
-      id: 'l' + Date.now(),
-      time: new Date().toISOString(),
-      customer: cust.name,
-      type: 'adjustment',
-      method: 'Owner',
-      amount: amt,
-      balance_after: cust.balance,
-      note: reason,
-    });
-    DEMO_STATE.audit.unshift({
-      id: 'a' + Date.now(),
-      time: new Date().toISOString(),
-      actor: 'Owner',
-      action: `Balance adjustment (${formatMoney(amt)})`,
-      detail: `${cust.name}: ${reason}`,
-    });
-    showToast(`Adjusted ${cust.name} by ${formatMoney(amt)}`);
-    renderOwnerDashboard(container);
+    try {
+      await apiPost('ledger.php', { customer_id: cid, amount: amt, reason, actor: 'Owner' });
+      showToast(`Adjusted ${cust.name} by ${formatMoney(amt)}`);
+      renderOwnerDashboard(container);
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Adjustment failed', true);
+    }
   });
 
   container.querySelectorAll('.save-rate-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', async () => {
       const id = btn.dataset.id;
       const val = Number(container.querySelector(`.rate-input[data-id="${id}"]`).value || 0);
-      const t = DEMO_STATE.tables.find((x) => x.id === id);
+      const t = tables.find((x) => x.id === id);
       if (!t || val <= 0) return showToast('Enter a valid rate', true);
-      if (t.game_type === 'winner_stays') t.frame_rate = val;
-      else t.rate_per_min = val;
-      DEMO_STATE.audit.unshift({
-        id: 'a' + Date.now(),
-        time: new Date().toISOString(),
-        actor: 'Owner',
-        action: `Updated ${t.name} rate`,
-        detail: `New rate: ₹${val}`,
-      });
-      showToast(`Updated ${t.name} rate to ₹${val}`);
-      renderOwnerDashboard(container);
+      try {
+        await apiPost('tables.php', {
+          action: 'configure',
+          id,
+          name: t.name,
+          type: t.type,
+          rate_per_min: t.game_type === 'winner_stays' ? t.rate_per_min : val,
+          frame_rate: t.game_type === 'winner_stays' ? val : t.frame_rate,
+        });
+        showToast(`Updated ${t.name} rate to ₹${val}`);
+        renderOwnerDashboard(container);
+      } catch (error) {
+        showToast(error instanceof Error ? error.message : 'Could not update table rate', true);
+      }
     });
   });
 
