@@ -4,7 +4,7 @@ require_once __DIR__ . '/db.php';
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     $stmt = $pdo->query(
         'SELECT id, table_name AS `table`, customer, customer_id, time_slot AS `time`,
-                starts_at, duration_minutes, status, mode
+                starts_at, duration_minutes, status, mode, created_at
          FROM bookings ORDER BY COALESCE(starts_at, created_at) DESC'
     );
     jsonResponse($stmt->fetchAll());

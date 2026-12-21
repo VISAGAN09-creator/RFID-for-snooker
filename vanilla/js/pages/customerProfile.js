@@ -33,7 +33,7 @@ export async function renderCustomerProfile(container) {
       amount: -Number(session.amount),
     })),
     ...data.bookings.map((booking) => ({
-      time: booking.starts_at || booking.time,
+      time: booking.starts_at || booking.created_at,
       title: `Booking · ${booking.table}`,
       detail: booking.status,
     })),

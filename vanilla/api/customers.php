@@ -31,7 +31,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         );
         $sessions->execute([$customer['name']]);
         $bookings = $pdo->prepare(
-            'SELECT id, table_name AS `table`, time_slot AS `time`, starts_at, duration_minutes, status
+            'SELECT id, table_name AS `table`, time_slot AS `time`, starts_at, duration_minutes, status, created_at
              FROM bookings WHERE customer = ? ORDER BY COALESCE(starts_at, created_at) DESC LIMIT 50'
         );
         $bookings->execute([$customer['name']]);
