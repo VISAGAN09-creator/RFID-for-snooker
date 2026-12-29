@@ -1,0 +1,30 @@
+# Feature Inventory
+
+Inventory based on routes, components, API calls, types, tests, README, and checked-in Supabase migrations. “Implemented” means the prototype contains a UI path and/or API operation; it does not mean a PHP/MySQL replacement exists.
+
+| Area | Existing UI / workflow | Existing data and logic | Migration reach |
+|---|---|---|---|
+| Application shell | 13-item nav, active staff label, responsive mobile drawer, theme toggle, sound toggle, command palette, simulate-tap drawer | localStorage theme; router and scan gateway | Replace router/shell interactions in PHP includes + vanilla JS; preserve routes and styles; replace static staff identity with authenticated session. |
+| Live Floor | Five-table map, activity/alerts, timers and active game controls, Winner Stays frame controls | settings/tables/customers/sessions/frames/queue; start/stop/pause/resume/extend/session billing RPCs; pricing display helper | Rebuild floor interactions; PHP session and table operations must lock/validate transactionally; connect dashboard values to MySQL. |
+| Customer CRM | Search, segment filters, loyalty tiers, marketing list and WhatsApp links | customer, wallet/card joins, tier thresholds/perks, bonus rules; create/update customer | CRUD/search/segments/profile; preserve tiers, notes, birthdays, tags and history. Customer/card assignment remain separate in target flow. |
+| Customer Profile | Wallet card, customer summary/history, notes and package sale | customer packages, sessions, wallet ledger, sales; package sale insert in page | Profile endpoint and package transaction; retain current fields and history. |
+| Cards | Issue, block/unblock, replace; replacement describes balance transfer | unique card UID, status, customer association, replacement relation; `transfer_card_balance` transactional RPC | Card CRUD/status/assignment with historical cards; RFID service boundary; no hardware protocol assumption. |
+| Counter / wallet | New customer + card; recharge quick amounts/payment choice; receipt; customer lookup | top-up, bonus rules, payment method, wallet transactions; `topup_wallet` RPC uses idempotency/atomic behavior | Required rewrite: recharge starts with a valid card scan, scan session expires, confirmation revalidates card, CSRF and idempotency, atomic DECIMAL wallet update and append-only transaction. Separate registration from card assignment. |
+| Wallet & Ledger | Filter/search, CSV, refund/adjustment forms and reasons | Append-only wallet transactions, staff identity; `apply_ledger` RPC | PDO endpoints/services; never edit/delete history; enforce roles and positive/negative rules server-side. |
+| Sessions | Search/history, detail drawer, CSV | Per-minute/fixed-slot configuration, minimum/rounding, pauses, billing snapshot; start/stop/extend/pause/resume RPCs | Preserve prototype pricing and pause accounting unless owner chooses otherwise; transactional session completion and debit. |
+| Winner Stays | Champion/challenger board, queue, frame result and leaderboard | Frame fee, payer rule, queue, frame history, winner streak; start/record/join/leave RPCs | Additional tables/services/endpoints beyond suggested schema. Preserve because existing prototype includes it. |
+| Bookings | Day/week calendar, date navigation, create and status changes | table/customer/guest name/phone/time/duration/status | MySQL booking table + validation/conflict logic; keep calendar controls and floor reservation state. |
+| Canteen | Product list/cart, quantity controls, customer/session selection, payment method, checkout | products, sales, wallet/cash/UPI; wallet sale RPC | Product/catalogue and sales tables/endpoints; atomic wallet checkout. |
+| Analytics | Date range, revenue charts, utilization, heat map, wallet liability, daily close and CSV | computed from transactions/sessions/sales; Recharts | SQL-backed reports with date filters; preserve metric formulas and chart appearance. |
+| Staff and audit | Staff list/roles; audit list before/after | `profiles`, `audit_logs`; audit RPC and writes | PHP authentication/users/roles and append-only audit log; replace demo “Ravi” identity. |
+| Settings | Club name/logo, billing mode and rules, tables/rates/status, sound/theme | settings, game types, club tables, loyalty, bonuses; settings/table updates | Persist operational settings in MySQL; server-side rate validation. Theme/audio preferences are UI preferences, not customer/wallet data. |
+| RFID input | Keyboard-wedge listener, duplicate suppression, manual/demo simulation, overlay and sounds | UID lookup through scan flow; test/demo cards in seeds | Add protocol-neutral PHP lookup and JS event contract. HID keyboard adapter can be an optional adapter; serial remains unimplemented pending model/format/SDK. Disable simulation by config outside development. |
+| Shared utilities | Toasts, modal/drawer primitives, virtual wallet card, currency/date formatting, CSV, audio feedback, command palette | formatting and UI helper functions; pricing tests | Recreate only needed behavior in vanilla JS/CSS; server computes money. Browser localStorage must not store persistent customer or wallet data. |
+
+## Existing database surface
+
+Checked-in migrations describe 19 domain tables: settings, loyalty tiers, bonus rules, game types, club tables, customers, cards, wallets, wallet transactions, sessions, frames, queue entries, bookings, products, product sales, packages, customer packages, audit logs, and staff profiles. Migration functions provide atomic ledger, recharge, session lifecycle, Winner Stays, canteen wallet sale, card-balance transfer, audit, and booking/session helpers. Seed migrations populate club settings, tables, customers/cards/wallets, and operational history.
+
+## Existing test coverage
+
+`src/lib/pricing.test.ts` contains 18 assertions for current pricing and paise formatting behavior (per-minute minimum/rounding, fixed slots, balance cap, Indian rupee formatting). There are no checked-in PHP/MySQL integration tests or frontend browser test suite.

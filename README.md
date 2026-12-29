@@ -1,30 +1,38 @@
 # Best Snooker Academy
 
-## Current migration status
+Best Snooker Academy is a snooker-club operations app for prepaid RFID wallets, live table sessions, reservations, customer records and canteen sales.
 
-The repository contains the original React/Supabase prototype and an initial PHP/MySQL XAMPP implementation. PHP supports administrator setup/login, customer registration/listing, unassigned card registration/status, card lookup, transactional card-first recharge, and staff-managed game sessions. The remaining prototype workflows are inventoried in `docs/FEATURE_INVENTORY.md`; this is not yet a complete replacement application.
+## Technology
 
-## Local XAMPP setup
+- HTML and CSS for the interface
+- Browser JavaScript ES modules for navigation and interactions
+- PHP JSON endpoints for application and database operations
+- MySQL with PDO for persistent data
 
-1. Copy the repository to `C:\xampp\htdocs\snooker-academy`.
-2. Start Apache and MySQL from the XAMPP Control Panel.
-3. Open phpMyAdmin at `http://localhost/phpmyadmin/`, choose **Import**, and import `database/schema.sql`, followed by `database/seed.sql`.
-4. Open `http://localhost/snooker-academy/public/setup.php` and create the first owner account. Use a unique password with at least 12 characters. Setup is disabled once an administrator exists.
-5. Sign in at `http://localhost/snooker-academy/public/`.
+There is no Node.js build step or external database service. Run the app through Apache/PHP; opening `index.html` directly as a file will not connect to the API.
 
-XAMPP's default local MySQL account is `root` with a blank password. For a different setup, set `SNOOKER_DB_HOST`, `SNOOKER_DB_NAME`, `SNOOKER_DB_USER`, and `SNOOKER_DB_PASS` in Apache's environment before starting it. Do not commit database credentials.
+## Run locally with XAMPP
 
-## Development RFID simulation
+1. Start Apache and MySQL in the XAMPP Control Panel.
+2. Import [`vanilla/database.sql`](./vanilla/database.sql) in phpMyAdmin. It creates the `snooker_academy` database, tables and demo seed data.
+3. If your local MySQL credentials differ from the XAMPP defaults, set `SNOOKER_DB_HOST`, `SNOOKER_DB_NAME`, `SNOOKER_DB_USER` and `SNOOKER_DB_PASS` in the PHP/Apache environment.
+4. Open `http://localhost/RFID-for-snooker/`.
 
-Set `SNOOKER_DEV_RFID=1` in the Apache environment and restart Apache to enable the simulation adapter. Use a registered card UID. Without a registered card, lookup correctly rejects it. Simulation is disabled by default; no real reader integration has been tested. See `docs/RFID_HARDWARE_INTEGRATION.md`.
+The default local database configuration is in [`vanilla/api/db.php`](./vanilla/api/db.php). Do not commit production credentials.
 
-## Current limits
+## Features
 
-The PHP shell currently implements authentication and card-first recharge; the other navigation destinations are not yet migrated. The frontend is not yet at full visual parity, and the current MySQL schema does not yet cover all 19 domains in the Supabase prototype. Do not use this scaffold for live customer balances until the remaining workflows and financial test matrix are complete.
+- **Live Floor** — table status, elapsed timers, active player and session start/stop by RFID card.
+- **Counter** — create customers, issue cards and recharge wallets using Cash or UPI.
+- **Customers** — searchable customer records, customer profiles, wallet/session timelines, loyalty segments and marketing lists for birthdays, win-backs and top spenders.
+- **RFID Cards** — issue, block, unblock and replace cards.
+- **Wallet & Ledger** — transaction history, CSV export and reasoned owner balance adjustments.
+- **Sessions** — session history and billing details.
+- **Winner Stays** — champion, challenger queue, frame recording and wallet settlement.
+- **Bookings** — table reservations with day/week views, prepaid slots and overlap checks.
+- **Canteen** — catalogue sales with stock control, Cash, UPI or wallet payment, and optional active-session association.
+- **Analytics** — session revenue, peak-hours heatmap, top-ups vs usage, payment mix, wallet liability, table utilization and daily-close CSV.
+- **Staff, Audit Log and Settings** — staff list, audit history, configurable rates, billing rules and table settings.
+- **RFID reader support** — keyboard-emulating USB readers and the simulated tap flow.
 
-## Project references
-
-- [UI/UX audit](docs/UI_UX_AUDIT.md)
-- [Feature inventory](docs/FEATURE_INVENTORY.md)
-- [Migration plan](docs/MIGRATION_PLAN.md)
-- [Implementation report](docs/IMPLEMENTATION_REPORT.md)
+All wallet operations are committed by PHP/MySQL transactions. Database errors are returned to the interface rather than replaced with browser-only demo data.

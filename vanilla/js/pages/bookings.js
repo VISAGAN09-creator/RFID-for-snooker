@@ -1,6 +1,19 @@
 import { apiGet, apiPost, DEMO_STATE } from '../data.js';
 import { escapeHtml, formatMoney, showToast } from '../utils.js';
 
+function defaultBookingDateTime() {
+  const date = new Date();
+  date.setMinutes(date.getMinutes() + 30);
+  date.setMinutes(Math.ceil(date.getMinutes() / 15) * 15, 0, 0);
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+
+function localDateInputValue(date = new Date()) {
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
 function openBookingModal(onSaved) {
   const root = document.getElementById('modal-root');
   if (!root) return;
@@ -17,6 +30,10 @@ function openBookingModal(onSaved) {
           <select id="bk-table" class="select">
             ${DEMO_STATE.tables.map((t) => `<option value="${escapeHtml(t.name)}">${escapeHtml(t.name)} (${escapeHtml(t.type)})</option>`).join('')}
           </select>
+        </div>
+        <div class="field">
+          <label>Date & Start Time</label>
+          <input id="bk-starts-at" type="datetime-local" class="input" value="${defaultBookingDateTime()}" required />
         </div>
         <div class="field">
           <label>Customer</label>
@@ -174,61 +191,89 @@ function openBookingModal(onSaved) {
     const cust = DEMO_STATE.customers.find((c) => c.id === custId);
     if (!cust) return showToast('Please select a customer from the list.', true);
 
-    if (mode === 'slot') {
-      const fee = Math.round((duration / 60) * 300);
-      if (Number(cust.balance) < fee) {
-        return showToast(`Insufficient balance (${formatMoney(cust.balance)}). Need ${formatMoney(fee)}.`, true);
-      }
-      cust.balance -= fee;
-      DEMO_STATE.ledger.unshift({
-        id: 'l' + Date.now(),
-        time: new Date().toISOString(),
+    const startsAt = document.getElementById('bk-starts-at').value;
+    if (!startsAt) return showToast('Choose a reservation date and start time.', true);
+    const startDate = new Date(startsAt);
+    const timeLabel = `${startDate.toLocaleDateString()} ${startDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+    try {
+      await apiPost('bookings.php', {
+        table,
         customer: cust.name,
-        type: 'slot',
-        method: 'Wallet',
-        amount: -fee,
-        balance_after: cust.balance,
-        note: `Prepaid Booking: ${table} (${duration}m)`,
+        customer_id: cust.id,
+        time: timeLabel,
+        starts_at: startsAt,
+        duration_minutes: mode === 'slot' ? duration : 60,
+        mode,
       });
+      close();
+      showToast(`Reserved ${table} for ${cust.name}`);
+      onSaved();
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Booking failed', true);
     }
-
-    await apiPost('bookings.php', {
-      table,
-      customer: cust.name,
-      time: mode === 'slot' ? `${duration}m Slot (Prepaid)` : "Loser's Game",
-    });
-    close();
-    showToast(`Reserved ${table} for ${cust.name}`);
-    onSaved();
   });
 }
 
-export async function renderBookings(container) {
-  const bookings = await apiGet('bookings.php', DEMO_STATE.bookings);
+export async function renderBookings(container, range = 'all', selectedDate = localDateInputValue()) {
+  selectedDate = selectedDate || localDateInputValue();
+  const [bookings, tables, customers] = await Promise.all([
+      apiGet('bookings.php'),
+      apiGet('tables.php'),
+      apiGet('customers.php'),
+  ]);
+  DEMO_STATE.tables = tables;
+  DEMO_STATE.customers = customers;
+  const rangeStart = new Date(`${selectedDate}T00:00:00`);
+  if (range === 'week') {
+    rangeStart.setDate(rangeStart.getDate() - ((rangeStart.getDay() + 6) % 7));
+  }
+  const rangeEnd = new Date(rangeStart);
+  if (range === 'day') rangeEnd.setDate(rangeEnd.getDate() + 1);
+  if (range === 'week') rangeEnd.setDate(rangeEnd.getDate() + 7);
+  const visibleBookings = bookings.filter((booking) => {
+    if (range === 'all') return true;
+    if (!booking.starts_at) return false;
+    const startsAt = new Date(booking.starts_at.replace(' ', 'T'));
+    return startsAt >= rangeStart && startsAt < rangeEnd;
+  });
   container.innerHTML = `
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px;">
       <h3>Table Reservations</h3>
-      <button id="btn-add-booking" class="btn btn-primary btn-sm">+ New Booking</button>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <select id="booking-range" class="select" aria-label="Booking view range">
+          <option value="all" ${range === 'all' ? 'selected' : ''}>All bookings</option>
+          <option value="day" ${range === 'day' ? 'selected' : ''}>Day view</option>
+          <option value="week" ${range === 'week' ? 'selected' : ''}>Week view</option>
+        </select>
+        <input id="booking-date" class="input" type="date" value="${escapeHtml(selectedDate)}" aria-label="Booking date" />
+        <button id="btn-add-booking" class="btn btn-primary btn-sm">+ New Booking</button>
+      </div>
     </div>
     <div class="table-wrap">
       <table class="data-table">
         <thead>
           <tr>
+            <th>Date / Time</th>
             <th>Table</th>
             <th>Customer</th>
             <th>Mode / Slot</th>
             <th>Status</th>
+            <th>Update</th>
           </tr>
         </thead>
         <tbody>
-          ${bookings.map((b) => `
+          ${visibleBookings.map((b) => `
             <tr>
+              <td class="mono">${escapeHtml(b.starts_at ? new Date(b.starts_at.replace(' ', 'T')).toLocaleString() : b.time)}</td>
               <td><strong>${escapeHtml(b.table)}</strong></td>
               <td>${escapeHtml(b.customer)}</td>
               <td class="mono">${escapeHtml(b.time)}</td>
               <td><span class="badge badge-ok">${escapeHtml(b.status.toUpperCase())}</span></td>
+              <td><select class="select booking-status" data-id="${escapeHtml(b.id)}">
+                ${['confirmed', 'seated', 'cancelled', 'no_show'].map((status) => `<option value="${status}" ${status === b.status ? 'selected' : ''}>${status.replace('_', ' ')}</option>`).join('')}
+              </select></td>
             </tr>
-          `).join('')}
+          `).join('') || `<tr><td colspan="6" style="text-align:center;color:var(--color-muted);">No bookings in this view.</td></tr>`}
         </tbody>
       </table>
     </div>
@@ -236,5 +281,23 @@ export async function renderBookings(container) {
 
   container.querySelector('#btn-add-booking').addEventListener('click', () => {
     openBookingModal(() => renderBookings(container));
+  });
+  const refreshRange = () => renderBookings(
+    container,
+    container.querySelector('#booking-range').value,
+    container.querySelector('#booking-date').value
+  );
+  container.querySelector('#booking-range').addEventListener('change', refreshRange);
+  container.querySelector('#booking-date').addEventListener('change', refreshRange);
+  container.querySelectorAll('.booking-status').forEach((select) => {
+    select.addEventListener('change', async () => {
+      try {
+        await apiPost('bookings.php', { action: 'status', id: select.dataset.id, status: select.value });
+        showToast('Booking status updated');
+      } catch (error) {
+        showToast(error instanceof Error ? error.message : 'Could not update booking', true);
+        renderBookings(container, range, selectedDate);
+      }
+    });
   });
 }

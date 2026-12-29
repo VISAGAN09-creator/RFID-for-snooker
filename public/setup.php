@@ -1,0 +1,6 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/../app/config/database.php';
+$q=$pdo->query('SELECT COUNT(*) FROM admin_users'); if ((int)$q->fetchColumn()>0) { http_response_code(403); exit('Administrator already exists.'); }
+if ($_SERVER['REQUEST_METHOD']==='POST') { $name=trim($_POST['name']??''); $username=trim($_POST['username']??''); $password=$_POST['password']??''; if ($name===''||!preg_match('/^[A-Za-z0-9_.-]{3,80}$/',$username)||strlen($password)<12) $error='Enter a name, a simple username, and a password with at least 12 characters.'; else { $q=$pdo->prepare("INSERT INTO admin_users(name,username,password_hash,role) VALUES(?,?,?,'OWNER')"); $q->execute([$name,$username,password_hash($password,PASSWORD_DEFAULT)]); header('Location: index.php'); exit; } }
+?><!doctype html><meta charset="utf-8"><title>Set up administrator</title><form method="post"><h1>Set up administrator</h1><p><?=htmlspecialchars($error??'Create the first owner account.',ENT_QUOTES,'UTF-8')?></p><label>Name <input name="name" required></label><label>Username <input name="username" required minlength="3"></label><label>Password <input name="password" type="password" required minlength="12"></label><button>Create owner account</button></form>
