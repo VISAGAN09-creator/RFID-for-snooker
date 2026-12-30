@@ -15,6 +15,7 @@ import { renderStaff } from './pages/staff.js';
 import { renderAudit } from './pages/audit.js';
 import { renderSettings } from './pages/settings.js';
 import { renderCustomerProfile } from './pages/customerProfile.js';
+import { apiGet, apiPost } from './data.js';
 import { escapeHtml, showToast } from './utils.js';
 
 const ROUTES = [
@@ -162,8 +163,58 @@ window.addEventListener('keydown', (e) => {
     openCommandPalette();
   }
 });
+async function ensureAuthenticated() {
+  try {
+    const auth = await apiGet('auth.php');
+    if (auth.authenticated) return auth.user;
+
+    return await new Promise((resolve) => {
+      const root = document.getElementById('modal-root');
+      const staff = auth.staff || [];
+      root.innerHTML = `
+        <div class="modal-backdrop">
+          <div class="modal-box" style="max-width:380px;">
+            <h3 style="margin-bottom:4px;">Staff Login</h3>
+            <p style="font-size:13px;color:var(--color-muted);margin-bottom:14px;">Select your profile and enter the club PIN (default: 1234).</p>
+            <div class="field" style="margin-bottom:12px;">
+              <label>Staff Member</label>
+              <select id="login-staff" class="select">
+                ${staff.map((s) => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)} (${escapeHtml(s.role)})</option>`).join('')}
+              </select>
+            </div>
+            <div class="field" style="margin-bottom:16px;">
+              <label>PIN</label>
+              <input id="login-pin" type="password" class="input mono" placeholder="Enter PIN" autocomplete="current-password" />
+            </div>
+            <button id="btn-login-submit" class="btn btn-primary" style="width:100%;">Sign In</button>
+          </div>
+        </div>
+      `;
+      const submitBtn = root.querySelector('#btn-login-submit');
+      const pinInput = root.querySelector('#login-pin');
+      const staffSelect = root.querySelector('#login-staff');
+      const doLogin = async () => {
+        submitBtn.disabled = true;
+        try {
+          const res = await apiPost('auth.php', { staff_id: staffSelect.value, pin: pinInput.value });
+          root.innerHTML = '';
+          resolve(res.user);
+        } catch (err) {
+          showToast(err instanceof Error ? err.message : 'Login failed', true);
+          submitBtn.disabled = false;
+        }
+      };
+      submitBtn.addEventListener('click', doLogin);
+      pinInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') void doLogin(); });
+      pinInput.focus();
+    });
+  } catch {
+    return null;
+  }
+}
+
 initScanListener((uid) => showTapOverlay(uid));
-renderApp();
+ensureAuthenticated().then(() => renderApp());
 
 const splash = document.getElementById('splash-screen');
 if (splash) {

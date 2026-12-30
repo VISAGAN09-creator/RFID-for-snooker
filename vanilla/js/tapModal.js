@@ -1,5 +1,5 @@
 import { DEMO_STATE } from './data.js';
-import { escapeHtml, formatMoney, playSound } from './utils.js';
+import { escapeHtml, formatMoney, playSound, showToast } from './utils.js';
 
 export function showTapOverlay(uid) {
   const root = document.getElementById('tap-overlay-root');
@@ -8,18 +8,24 @@ export function showTapOverlay(uid) {
   const card = DEMO_STATE.cards.find((c) => c.uid.toUpperCase() === uid.toUpperCase());
   const isBlocked = card && card.status === 'blocked';
   const isUnknown = !card;
+  const minBalance = Number(DEMO_STATE.settings?.min_balance ?? 100);
+  const isLowBalance = Boolean(card && !isBlocked && Number(card.balance) < minBalance);
 
-  playSound(isBlocked || isUnknown ? 'error' : 'success');
+  playSound(isBlocked || isUnknown || isLowBalance ? 'error' : 'success');
+  if (isLowBalance) {
+    showToast(`Low balance for ${card.customer} (${formatMoney(card.balance)}). Minimum required: ${formatMoney(minBalance)}.`, true);
+  }
 
   root.innerHTML = `
     <div class="tap-overlay" id="tap-overlay-backdrop">
       <div class="tap-card">
-        <div class="badge ${isBlocked || isUnknown ? 'badge-bad' : 'badge-accent'}" style="margin-bottom:12px;">
-          ${isUnknown ? 'UNKNOWN CARD' : isBlocked ? 'CARD BLOCKED' : 'RFID CARD TAPPED'}
+        <div class="badge ${isBlocked || isUnknown || isLowBalance ? 'badge-bad' : 'badge-accent'}" style="margin-bottom:12px;">
+          ${isUnknown ? 'UNKNOWN CARD' : isBlocked ? 'CARD BLOCKED' : isLowBalance ? 'LOW BALANCE' : 'RFID CARD TAPPED'}
         </div>
         <h2 style="font-size:22px;margin-bottom:4px;">${escapeHtml(card ? card.customer : uid)}</h2>
         <div class="mono" style="font-size:13px;color:var(--color-muted);margin-bottom:16px;">${escapeHtml(uid)}</div>
-        ${card && !isBlocked ? `<div class="mono" style="font-size:28px;font-weight:700;margin-bottom:16px;">${formatMoney(card.balance)}</div>` : ''}
+        ${card && !isBlocked ? `<div class="mono" style="font-size:28px;font-weight:700;margin-bottom:${isLowBalance ? '8px' : '16px'};${isLowBalance ? 'color:var(--color-bad,#dc2626);' : ''}">${formatMoney(card.balance)}</div>` : ''}
+        ${isLowBalance ? `<div style="font-size:13px;color:var(--color-bad,#dc2626);margin-bottom:16px;">Balance below ${formatMoney(minBalance)} — please recharge at Counter.</div>` : ''}
         <button class="btn btn-dark" id="close-tap-overlay">Dismiss</button>
       </div>
     </div>

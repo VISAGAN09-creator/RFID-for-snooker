@@ -9,7 +9,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 $DB_HOST = getenv('SNOOKER_DB_HOST') ?: 'localhost';
 $DB_NAME = getenv('SNOOKER_DB_NAME') ?: 'snooker_academy';
 $DB_USER = getenv('SNOOKER_DB_USER') ?: 'root';
-$DB_PASS = getenv('SNOOKER_DB_PASS') ?: 'visagan2624';
+$DB_PASS = getenv('SNOOKER_DB_PASS') ?: '';
 
 try {
     $pdo = new PDO(
@@ -94,10 +94,31 @@ function recordWalletTransaction($pdo, $customer, $type, $method, $amount, $bala
     ]);
 }
 
-function recordAudit($pdo, $action, $detail, $actor = 'Staff')
+function recordAudit($pdo, $action, $detail, $actor = null)
 {
+    if ($actor === null) {
+        if (session_status() === PHP_SESSION_NONE) {
+            session_start();
+        }
+        $actor = $_SESSION['staff_user']['name'] ?? 'Staff';
+    }
     $stmt = $pdo->prepare(
         'INSERT INTO audit_logs (id, actor, action, detail) VALUES (?, ?, ?, ?)'
     );
     $stmt->execute([makeId('a'), $actor, $action, $detail]);
+}
+
+function requireAuth($requiredRole = null)
+{
+    if (session_status() === PHP_SESSION_NONE) {
+        session_start();
+    }
+    $user = $_SESSION['staff_user'] ?? null;
+    if (!$user) {
+        jsonResponse(['error' => 'Authentication required. Please log in.'], 401);
+    }
+    if ($requiredRole !== null && strcasecmp($user['role'] ?? '', $requiredRole) !== 0) {
+        jsonResponse(['error' => 'Insufficient permissions for this action.'], 403);
+    }
+    return $user;
 }

@@ -184,6 +184,8 @@ export async function renderWinnerStays(container) {
   const payP2Btn = container.querySelector('#lg-pay-p2');
   let p1Paid = false;
   let p2Paid = false;
+  let p1Paying = false;
+  let p2Paying = false;
 
   const updateSettlement = () => {
     const p1Wins = Math.max(0, Number(p1WinsEl.value || 0));
@@ -204,10 +206,10 @@ export async function renderWinnerStays(container) {
     p1AmountEl.textContent = formatMoney(p1Owes);
     p2AmountEl.textContent = formatMoney(p2Owes);
 
-    payP1Btn.disabled = p1Paid || p1Owes <= 0;
-    payP1Btn.textContent = p1Paid ? 'Paid ✓' : `Pay ${formatMoney(p1Owes)}`;
-    payP2Btn.disabled = p2Paid || p2Owes <= 0;
-    payP2Btn.textContent = p2Paid ? 'Paid ✓' : `Pay ${formatMoney(p2Owes)}`;
+    payP1Btn.disabled = p1Paid || p1Paying || p1Owes <= 0 || p1El.value === p2El.value;
+    payP1Btn.textContent = p1Paid ? 'Paid ✓' : (p1Paying ? 'Paying...' : `Pay ${formatMoney(p1Owes)}`);
+    payP2Btn.disabled = p2Paid || p2Paying || p2Owes <= 0 || p1El.value === p2El.value;
+    payP2Btn.textContent = p2Paid ? 'Paid ✓' : (p2Paying ? 'Paying...' : `Pay ${formatMoney(p2Owes)}`);
   };
 
   [p1El, p2El, rateEl, p1WinsEl, p2WinsEl].forEach((el) => {
@@ -215,12 +217,17 @@ export async function renderWinnerStays(container) {
     el.addEventListener('change', updateSettlement);
   });
 
-  const payPlayer = async (playerId, amount, lostFrames, markPaid) => {
+  const payPlayer = async (playerId, amount, lostFrames, setPaying, markPaid) => {
+    if (p1El.value === p2El.value) {
+      return showToast('Player 1 and Player 2 must be different customers.', true);
+    }
     const cust = DEMO_STATE.customers.find((c) => c.id === playerId);
     if (!cust) return showToast('Customer not found', true);
     if (Number(cust.balance) < amount) {
       return showToast(`Insufficient balance for ${cust.name} (${formatMoney(cust.balance)}). Need ${formatMoney(amount)}.`, true);
     }
+    setPaying(true);
+    updateSettlement();
     try {
       await apiPost('winner_stays.php', {
         action: 'settle',
@@ -230,23 +237,25 @@ export async function renderWinnerStays(container) {
       });
       DEMO_STATE.customers = await apiGet('customers.php');
       markPaid();
-      updateSettlement();
       showToast(`${cust.name} paid ${formatMoney(amount)}!`);
     } catch (error) {
       showToast(error instanceof Error ? error.message : 'Settlement failed', true);
+    } finally {
+      setPaying(false);
+      updateSettlement();
     }
   };
 
   payP1Btn.addEventListener('click', () => {
     const p2Wins = Math.max(0, Number(p2WinsEl.value || 0));
     const rate = Math.max(0, Number(rateEl.value || 0));
-    void payPlayer(p1El.value, p2Wins * rate, p2Wins, () => { p1Paid = true; });
+    void payPlayer(p1El.value, p2Wins * rate, p2Wins, (v) => { p1Paying = v; }, () => { p1Paid = true; });
   });
 
   payP2Btn.addEventListener('click', () => {
     const p1Wins = Math.max(0, Number(p1WinsEl.value || 0));
     const rate = Math.max(0, Number(rateEl.value || 0));
-    void payPlayer(p2El.value, p1Wins * rate, p1Wins, () => { p2Paid = true; });
+    void payPlayer(p2El.value, p1Wins * rate, p1Wins, (v) => { p2Paying = v; }, () => { p2Paid = true; });
   });
 
   container.querySelector('#lg-reset').addEventListener('click', () => {
