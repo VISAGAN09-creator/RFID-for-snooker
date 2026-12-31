@@ -1,164 +1,149 @@
-import { apiGet, apiPost, DEMO_STATE } from '../data.js';
+import { apiGet, apiPost } from '../data.js';
 import { icon } from '../icons.js';
-import { BRAND } from '../config.js';
-import { escapeHtml, showToast } from '../utils.js';
+import { escapeHtml, formatMoney, showToast } from '../utils.js';
 
 export async function renderSettings(container) {
-  const [settings, tables, tiers, bonuses] = await Promise.all([
-    apiGet('admin.php?type=settings'),
-    apiGet('tables.php'),
+  const [tiers, bonuses] = await Promise.all([
     apiGet('admin.php?type=tiers'),
     apiGet('admin.php?type=bonuses'),
   ]);
-  DEMO_STATE.settings = settings;
 
-  container.innerHTML = `
-    <div class="page-head">
-      <div>
-        <h2>Settings</h2>
-        <p class="page-sub">Pricing rules, Winner Stays fees, table setup and database health.</p>
+  let bonusFormOpen = false;
+
+  const draw = () => {
+    container.innerHTML = `
+      <div class="page-head">
+        <div>
+          <h2>Settings</h2>
+          <p class="page-sub">Manage loyalty tiers and recharge bonus rules.</p>
+        </div>
+        <div class="page-actions">
+          <button type="button" id="btn-save-tiers" class="btn btn-primary">${icon('check', 15)} Save Loyalty Tiers</button>
+        </div>
       </div>
-      <div class="page-actions">
-        <button type="button" id="btn-save-settings" class="btn btn-primary">${icon('check', 15)} Save All Settings</button>
-      </div>
-    </div>
 
-    <div class="grid-2" style="margin-bottom:var(--space-md);">
-      <section class="panel">
-        <h3 style="margin-bottom:var(--space-md);">Academy & Billing Rules</h3>
-        <div class="field"><label for="set-club">Academy</label><input id="set-club" class="input" value="${escapeHtml(settings.club_name)}" disabled /></div>
-        <div class="field"><label for="set-billing">Billing mode</label>
-          <select id="set-billing" class="select" name="billing_mode">
-            <option value="PER_MINUTE" ${settings.billing_mode === 'PER_MINUTE' ? 'selected' : ''}>Per minute</option>
-            <option value="FIXED_SLOT" ${settings.billing_mode === 'FIXED_SLOT' ? 'selected' : ''}>Fixed slot</option>
-          </select>
-        </div>
-        <div class="grid-2">
-          ${numberField('Rate per minute (₹)', 'per_minute_rate', settings.per_minute_rate, '0.01')}
-          ${numberField('Slot price (₹)', 'slot_price', settings.slot_price, '0.01')}
-          ${numberField('Slot length (min)', 'slot_minutes', settings.slot_minutes, '1')}
-          ${numberField('Minimum charge (min)', 'minimum_charge_minutes', settings.minimum_charge_minutes, '1')}
-          ${numberField('Round up (min)', 'rounding_minutes', settings.rounding_minutes, '1')}
-          ${numberField('Low balance alert (min)', 'low_balance_alert_minutes', settings.low_balance_alert_minutes, '1')}
-        </div>
-        <div class="field"><label for="set-footer">Receipt footer</label><input id="set-footer" class="input" name="receipt_footer" maxlength="255" value="${escapeHtml(settings.receipt_footer)}" /></div>
-        <div class="field" style="margin-bottom:0;"><label for="set-theme">Default Theme</label>
-          <select id="set-theme" class="select" name="theme">
-            <option value="light" ${settings.theme === 'light' ? 'selected' : ''}>Light</option>
-            <option value="dark" ${settings.theme === 'dark' ? 'selected' : ''}>Dark</option>
-          </select>
-        </div>
-      </section>
+      <div class="grid-2">
+        <section class="panel">
+          <h3 style="margin-bottom:var(--space-sm);">Loyalty Tiers</h3>
+          ${tiers.map((tier) => `<div class="grid-2 tier-row" data-tier-id="${escapeHtml(tier.id)}" style="align-items:end;border-bottom:var(--rule-hair) solid var(--color-rule);padding:var(--space-xs) 0;">
+            <strong>${escapeHtml(tier.name)}</strong>
+            <div class="field" style="margin:0;"><label>Lifetime spend (₹)</label><input class="input mono tier-threshold" type="number" min="0" step="1" value="${escapeHtml(tier.min_lifetime_spend)}" /></div>
+            <div class="field" style="margin:0;grid-column:1 / -1;"><label>Perks</label><input class="input tier-perks" maxlength="1000" value="${escapeHtml(tier.perks)}" /></div>
+          </div>`).join('')}
+        </section>
 
-      <section class="panel">
-        <h3 style="margin-bottom:var(--space-md);">Winner Stays & System Status</h3>
-        <div class="field"><label for="set-frame-rate">Frame fee (₹)</label><input id="set-frame-rate" class="input mono" name="frame_rate" type="number" min="0" step="0.01" value="${escapeHtml(settings.frame_rate)}" /></div>
-        <div class="field"><label for="set-frame-payer">Who pays</label>
-          <select id="set-frame-payer" class="select" name="frame_payer">
-            <option value="LOSER_PAYS" ${settings.frame_payer === 'LOSER_PAYS' ? 'selected' : ''}>Loser pays</option>
-            <option value="ALL_PLAYERS_PAY" ${settings.frame_payer === 'ALL_PLAYERS_PAY' ? 'selected' : ''}>Both players pay</option>
-          </select>
-        </div>
-        <div class="panel-recessed" style="display:flex;justify-content:space-between;align-items:center;gap:var(--space-sm);margin-top:var(--space-md);">
-          <div>
-            <div class="readout-label">Database Connection</div>
-            <div id="db-status" class="badge">Checking…</div>
+        <section class="panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:var(--space-xs);margin-bottom:var(--space-sm);flex-wrap:wrap;">
+            <h3 style="margin:0;">Recharge Bonus Rules</h3>
+            <button type="button" id="btn-toggle-bonus-form" class="btn btn-primary btn-sm">
+              ${bonusFormOpen ? 'Cancel' : `${icon('plus', 14)} Add Bonus Rule`}
+            </button>
           </div>
-          <button type="button" id="btn-check-db" class="btn btn-sm">${icon('refresh', 14)} Check MySQL</button>
-        </div>
-      </section>
-    </div>
 
-    <section class="panel" style="margin-bottom:var(--space-md);">
-      <h3 style="margin-bottom:var(--space-md);">Tables</h3>
-      <div class="table-wrap">
-        <table class="data-table">
-          <thead><tr><th>Table Name</th><th>Type</th><th>Rate (₹ / min)</th><th>Current Status</th></tr></thead>
-          <tbody>
-            ${tables.map((table) => `
-              <tr data-table-id="${escapeHtml(table.id)}">
-                <td><input class="input table-name" maxlength="60" value="${escapeHtml(table.name)}" /></td>
-                <td><select class="select table-type">
-                  <option ${table.type === 'Full Snooker (12ft)' ? 'selected' : ''}>Full Snooker (12ft)</option>
-                  <option ${table.type === 'Pool / 8-Ball' ? 'selected' : ''}>Pool / 8-Ball</option>
-                  <option ${table.type === 'Winner Stays' ? 'selected' : ''}>Winner Stays</option>
-                </select></td>
-                <td><input class="input mono table-rate" type="number" min="0" step="0.01" value="${escapeHtml(table.rate_per_min)}" /></td>
-                <td><span class="badge">${escapeHtml(table.status)}</span></td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
+          ${bonusFormOpen ? `
+            <div class="panel-recessed" style="margin-bottom:var(--space-md);">
+              <div class="grid-2" style="margin-bottom:var(--space-xs);">
+                <div class="field" style="margin:0;">
+                  <label for="new-bonus-recharge">Customer Pays (₹)</label>
+                  <input id="new-bonus-recharge" type="number" min="1" step="1" class="input mono" placeholder="e.g. 2000" />
+                </div>
+                <div class="field" style="margin:0;">
+                  <label for="new-bonus-points">Bonus Points / Credits (₹)</label>
+                  <input id="new-bonus-points" type="number" min="1" step="1" class="input mono" placeholder="e.g. 250" />
+                </div>
+              </div>
+              <div style="display:flex;justify-content:flex-end;">
+                <button type="button" id="btn-add-bonus-rule" class="btn btn-primary btn-sm">${icon('check', 14)} Save Bonus Rule</button>
+              </div>
+            </div>
+          ` : ''}
+
+          ${bonuses.length ? bonuses.map((bonus) => `
+            <div class="receipt-row" style="align-items:center;gap:var(--space-xs);">
+              <div>
+                <div>${escapeHtml(bonus.label)}</div>
+                <div class="mono" style="font-size:var(--text-xs);color:var(--color-muted);">
+                  Pay ${formatMoney(bonus.min_recharge)} → +${formatMoney(bonus.bonus_amount)} bonus
+                </div>
+              </div>
+              <div style="display:flex;gap:var(--space-xs);align-items:center;">
+                <button type="button" class="btn btn-sm toggle-bonus-rule" data-id="${bonus.id}">
+                  <span class="badge ${Number(bonus.active) ? 'badge-ok' : ''}">${Number(bonus.active) ? 'Active' : 'Off'}</span>
+                </button>
+                <button type="button" class="btn btn-danger btn-sm delete-bonus-rule" data-id="${bonus.id}" aria-label="Delete rule">${icon('trash', 13)}</button>
+              </div>
+            </div>
+          `).join('') : `<p style="font-size:var(--text-sm);color:var(--color-muted);">No recharge bonus rules configured.</p>`}
+        </section>
       </div>
-    </section>
+    `;
 
-    <div class="grid-2">
-      <section class="panel">
-        <h3 style="margin-bottom:var(--space-sm);">Loyalty Tiers</h3>
-        ${tiers.map((tier) => `<div class="grid-2 tier-row" data-tier-id="${escapeHtml(tier.id)}" style="align-items:end;border-bottom:var(--rule-hair) solid var(--color-rule);padding:var(--space-xs) 0;">
-          <strong>${escapeHtml(tier.name)}</strong>
-          <div class="field" style="margin:0;"><label>Lifetime spend (₹)</label><input class="input mono tier-threshold" type="number" min="0" step="1" value="${escapeHtml(tier.min_lifetime_spend)}" /></div>
-          <div class="field" style="margin:0;grid-column:1 / -1;"><label>Perks</label><input class="input tier-perks" maxlength="1000" value="${escapeHtml(tier.perks)}" /></div>
-        </div>`).join('')}
-      </section>
+    container.querySelector('#btn-toggle-bonus-form').addEventListener('click', () => {
+      bonusFormOpen = !bonusFormOpen;
+      draw();
+    });
 
-      <section class="panel">
-        <h3 style="margin-bottom:var(--space-sm);">Recharge Bonus Rules</h3>
-        ${bonuses.map((bonus) => `<div class="receipt-row">
-          <span>${escapeHtml(bonus.label)}</span>
-          <span class="badge ${Number(bonus.active) ? 'badge-ok' : ''}">${Number(bonus.active) ? 'Active' : 'Off'}</span>
-        </div>`).join('')}
-      </section>
-    </div>
-  `;
+    container.querySelector('#btn-add-bonus-rule')?.addEventListener('click', async () => {
+      const minRecharge = Number(container.querySelector('#new-bonus-recharge').value);
+      const bonusAmount = Number(container.querySelector('#new-bonus-points').value);
+      if (!Number.isFinite(minRecharge) || minRecharge <= 0 || !Number.isFinite(bonusAmount) || bonusAmount <= 0) {
+        showToast('Enter valid amounts greater than zero for both customer pay and bonus.', true);
+        return;
+      }
+      try {
+        await apiPost('admin.php?type=bonuses', {
+          action: 'add',
+          min_recharge: minRecharge,
+          bonus_amount: bonusAmount,
+        });
+        showToast(`Added bonus rule: Pay ${formatMoney(minRecharge)}, get ${formatMoney(bonusAmount)} bonus`);
+        void renderSettings(container);
+      } catch (error) {
+        showToast(error instanceof Error ? error.message : 'Could not add bonus rule', true);
+      }
+    });
 
-  const checkDb = async () => {
-    const status = container.querySelector('#db-status');
-    status.textContent = 'Checking…';
-    try {
-      const health = await apiGet('admin.php?type=health');
-      status.className = `badge ${health.database === 'connected' ? 'badge-ok' : ''}`;
-      status.textContent = health.database === 'connected' ? 'Connected to MySQL' : 'PHP API running';
-    } catch (error) {
-      status.className = 'badge badge-bad';
-      status.textContent = error instanceof Error ? error.message : 'Connection failed';
-    }
-  };
-  container.querySelector('#btn-check-db').addEventListener('click', checkDb);
-  void checkDb();
-
-  container.querySelector('#btn-save-settings').addEventListener('click', async () => {
-    const button = container.querySelector('#btn-save-settings');
-    button.disabled = true;
-    try {
-      const patch = {};
-      container.querySelectorAll('[name]').forEach((input) => {
-        patch[input.name] = input.type === 'number' ? Number(input.value) : input.value;
+    container.querySelectorAll('.toggle-bonus-rule').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        try {
+          await apiPost('admin.php?type=bonuses', { action: 'toggle', id: Number(btn.dataset.id) });
+          void renderSettings(container);
+        } catch (error) {
+          showToast(error instanceof Error ? error.message : 'Could not update bonus rule', true);
+        }
       });
-      patch.tables = Array.from(container.querySelectorAll('[data-table-id]'), (row) => ({
-        id: row.dataset.tableId,
-        name: row.querySelector('.table-name').value.trim(),
-        type: row.querySelector('.table-type').value,
-        rate_per_min: Number(row.querySelector('.table-rate').value),
-      }));
-      patch.tiers = Array.from(container.querySelectorAll('[data-tier-id]'), (row) => ({
-        id: row.dataset.tierId,
-        min_lifetime_spend: Number(row.querySelector('.tier-threshold').value),
-        perks: row.querySelector('.tier-perks').value.trim(),
-      }));
-      await apiPost('admin.php?type=settings', patch);
-      const nextTheme = patch.theme === 'dark';
-      document.documentElement.classList.toggle('dark', nextTheme);
-      localStorage.setItem(BRAND.themeStorageKey, nextTheme ? 'dark' : 'light');
-      showToast('Settings saved. New rates apply to the next session.');
-    } catch (error) {
-      showToast(error instanceof Error ? error.message : 'Could not save settings', true);
-    } finally {
-      button.disabled = false;
-    }
-  });
-}
+    });
 
-function numberField(label, name, value, step) {
-  return `<div class="field"><label>${label}</label><input class="input mono" name="${name}" type="number" min="0" step="${step}" value="${escapeHtml(value)}" /></div>`;
+    container.querySelectorAll('.delete-bonus-rule').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        try {
+          await apiPost('admin.php?type=bonuses', { action: 'delete', id: Number(btn.dataset.id) });
+          showToast('Deleted bonus rule');
+          void renderSettings(container);
+        } catch (error) {
+          showToast(error instanceof Error ? error.message : 'Could not delete bonus rule', true);
+        }
+      });
+    });
+
+    container.querySelector('#btn-save-tiers').addEventListener('click', async () => {
+      const button = container.querySelector('#btn-save-tiers');
+      button.disabled = true;
+      try {
+        const updatedTiers = Array.from(container.querySelectorAll('[data-tier-id]'), (row) => ({
+          id: row.dataset.tierId,
+          min_lifetime_spend: Number(row.querySelector('.tier-threshold').value),
+          perks: row.querySelector('.tier-perks').value.trim(),
+        }));
+        await apiPost('admin.php?type=tiers', { tiers: updatedTiers });
+        showToast('Loyalty tiers saved.');
+      } catch (error) {
+        showToast(error instanceof Error ? error.message : 'Could not save loyalty tiers', true);
+      } finally {
+        button.disabled = false;
+      }
+    });
+  };
+
+  draw();
 }

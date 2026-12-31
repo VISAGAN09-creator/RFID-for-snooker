@@ -2,19 +2,19 @@ import { BRAND } from './config.js';
 import { icon } from './icons.js';
 import { initScanListener } from './scanListener.js';
 import { dispatchRfidTap, openSimulateTapModal } from './tapModal.js';
-import { renderLiveFloor } from './pages/liveFloor.js';
-import { renderCounter } from './pages/counter.js';
-import { renderCustomers } from './pages/customers.js';
-import { renderCards } from './pages/cards.js';
-import { renderLedger } from './pages/ledger.js';
-import { renderSessions } from './pages/sessions.js';
-import { renderWinnerStays } from './pages/winnerStays.js';
-import { renderBookings } from './pages/bookings.js';
-import { renderAnalytics } from './pages/analytics.js';
-import { renderStaff } from './pages/staff.js';
-import { renderAudit } from './pages/audit.js';
-import { renderSettings } from './pages/settings.js';
-import { renderCustomerProfile } from './pages/customerProfile.js';
+import { renderLiveFloor } from './pages/liveFloor.js?v=5';
+import { renderCounter } from './pages/counter.js?v=5';
+import { renderCustomers } from './pages/customers.js?v=5';
+import { renderCards } from './pages/cards.js?v=5';
+import { renderLedger } from './pages/ledger.js?v=5';
+import { renderSessions } from './pages/sessions.js?v=5';
+import { renderWinnerStays } from './pages/winnerStays.js?v=5';
+import { renderBookings } from './pages/bookings.js?v=5';
+import { renderAnalytics } from './pages/analytics.js?v=5';
+import { renderStaff } from './pages/staff.js?v=5';
+import { renderAudit } from './pages/audit.js?v=5';
+import { renderSettings } from './pages/settings.js?v=5';
+import { renderCustomerProfile } from './pages/customerProfile.js?v=5';
 import { apiGet, apiPost } from './data.js';
 import { escapeHtml, showToast } from './utils.js';
 
@@ -206,11 +206,6 @@ function renderTopbar(route) {
         <span>Jump to</span>
         <span class="mono" style="font-size:var(--text-xs);color:var(--color-muted);">Ctrl+K</span>
       </button>
-      <button type="button" id="btn-sim-tap" class="btn btn-sm">
-        ${icon('rfid', 14)}
-        <span>Simulate Tap</span>
-        <span class="mono" style="font-size:var(--text-xs);color:var(--color-muted);">F9</span>
-      </button>
       <button type="button" id="btn-theme-toggle" class="btn btn-sm" aria-label="Toggle color theme">
         ${icon(isDark ? 'sun' : 'moon', 14)}
         <span>${isDark ? 'Light' : 'Dark'}</span>
@@ -220,7 +215,6 @@ function renderTopbar(route) {
 
   topbar.querySelector('#btn-mobile-menu')?.addEventListener('click', openMobileSidebar);
   topbar.querySelector('#btn-cmd-k')?.addEventListener('click', openCommandPalette);
-  topbar.querySelector('#btn-sim-tap')?.addEventListener('click', openSimulateTapModal);
   topbar.querySelector('#btn-theme-toggle')?.addEventListener('click', () => {
     applyTheme(!document.documentElement.classList.contains('dark'));
     renderTopbar(route);

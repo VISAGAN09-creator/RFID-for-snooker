@@ -1,6 +1,7 @@
 import { apiGet, apiPost, DEMO_STATE } from '../data.js';
 import { icon } from '../icons.js';
 import { openSimulateTapModal } from '../tapModal.js';
+import { openTopupModal } from '../topupModal.js';
 import { escapeHtml, formatDateTime, formatMoney, playSound, showToast } from '../utils.js';
 
 let activeTapListener = null;
@@ -57,7 +58,7 @@ export async function renderCounter(container) {
     // New customer form fields
     name: '',
     phone: '',
-    balance: 500,
+    balance: 300,
     submitting: false,
     error: '',
     receipt: null,
@@ -86,7 +87,7 @@ export async function renderCounter(container) {
     state.detailLoading = false;
     state.name = '';
     state.phone = '';
-    state.balance = 500;
+    state.balance = 300;
     state.submitting = false;
     state.error = '';
     state.receipt = null;
@@ -127,7 +128,7 @@ export async function renderCounter(container) {
       state.customer = null;
       state.name = '';
       state.phone = '';
-      state.balance = 500;
+      state.balance = 300;
       draw();
       return;
     }
@@ -220,11 +221,13 @@ export async function renderCounter(container) {
         <div class="grid-2">
           <div class="field">
             <label for="nc-name">Full Name (required)</label>
-            <input id="nc-name" type="text" class="input" placeholder="e.g. Rahul Sharma" value="${escapeHtml(state.name)}" maxlength="100" />
+            <input id="nc-name" type="text" class="input" placeholder="e.g. Rahul Sharma" value="${escapeHtml(state.name)}" maxlength="100" required />
+            <div class="field-help">Letters and spaces only.</div>
           </div>
           <div class="field">
-            <label for="nc-phone">Phone Number</label>
-            <input id="nc-phone" type="tel" class="input" placeholder="+91 98765 43210" value="${escapeHtml(state.phone)}" maxlength="30" />
+            <label for="nc-phone">Phone Number (required)</label>
+            <input id="nc-phone" type="tel" inputmode="numeric" class="input mono" placeholder="e.g. 9876543210" value="${escapeHtml(state.phone)}" maxlength="10" required />
+            <div class="field-help">Numbers only (up to 10 digits).</div>
           </div>
         </div>
 
@@ -232,7 +235,7 @@ export async function renderCounter(container) {
           <label for="nc-balance">Initial Balance (₹)</label>
           <input id="nc-balance" type="number" class="input mono" min="0" step="50" value="${escapeHtml(state.balance)}" />
           <div style="display:flex;gap:var(--space-xs);margin-top:var(--space-xs);flex-wrap:wrap;">
-            ${[0, 200, 500, 1000, 2000].map((amt) => `
+            ${[0, 300, 500, 1000, 2000].map((amt) => `
               <button type="button" class="btn btn-sm nc-preset ${Number(state.balance) === amt ? 'btn-dark' : ''}" data-amt="${amt}">₹${amt.toLocaleString('en-IN')}</button>
             `).join('')}
           </div>
@@ -247,9 +250,9 @@ export async function renderCounter(container) {
         <h3 style="margin-bottom:var(--space-sm);">Card Registration Summary</h3>
         <div class="receipt-row"><span>Card Status</span><span class="badge badge-cool">New / Available</span></div>
         <div class="receipt-row"><span>RFID UID</span><span class="mono">${escapeHtml(state.uid)}</span></div>
-        <div class="receipt-row"><span>Customer Name</span><span>${escapeHtml(state.name.trim() || '—')}</span></div>
-        <div class="receipt-row"><span>Phone</span><span>${escapeHtml(state.phone.trim() || '—')}</span></div>
-        <div class="receipt-row"><span>Opening Balance</span><span class="mono">${formatMoney(state.balance)}</span></div>
+        <div class="receipt-row"><span>Customer Name</span><span id="nc-summary-name">${escapeHtml(state.name.trim() || '—')}</span></div>
+        <div class="receipt-row"><span>Phone</span><span id="nc-summary-phone" class="mono">${escapeHtml(state.phone.trim() || '—')}</span></div>
+        <div class="receipt-row"><span>Opening Balance</span><span id="nc-summary-balance" class="mono">${formatMoney(state.balance)}</span></div>
       </aside>
     </div>
   `;
@@ -360,7 +363,8 @@ export async function renderCounter(container) {
             ` : ''}
 
             <div style="display:flex;gap:var(--space-xs);flex-wrap:wrap;margin-bottom:var(--space-md);">
-              <button type="button" id="cnt-tap-another" class="btn btn-primary">${icon('rfid', 15)} Tap Another Card</button>
+              ${!isBlocked ? `<button type="button" id="cnt-topup-card" class="btn btn-primary">${icon('wallet', 15)} Top Up Balance</button>` : ''}
+              <button type="button" id="cnt-tap-another" class="btn ${isBlocked ? 'btn-primary' : ''}">${icon('rfid', 15)} Tap Another Card</button>
               <a href="#/customer/${encodeURIComponent(cust.id)}" class="btn">Open Customer Profile</a>
               <a href="#/cards" class="btn">Manage in Cards</a>
             </div>
@@ -473,9 +477,25 @@ export async function renderCounter(container) {
       const phoneInput = container.querySelector('#nc-phone');
       const balInput = container.querySelector('#nc-balance');
 
-      nameInput?.addEventListener('input', (e) => { state.name = e.target.value; });
-      phoneInput?.addEventListener('input', (e) => { state.phone = e.target.value; });
-      balInput?.addEventListener('input', (e) => { state.balance = Number(e.target.value || 0); });
+      nameInput?.addEventListener('input', (e) => {
+        const cleaned = e.target.value.replace(/[^A-Za-z\s]/g, '');
+        if (e.target.value !== cleaned) e.target.value = cleaned;
+        state.name = cleaned;
+        const summaryName = container.querySelector('#nc-summary-name');
+        if (summaryName) summaryName.textContent = cleaned.trim() || '—';
+      });
+      phoneInput?.addEventListener('input', (e) => {
+        const cleaned = e.target.value.replace(/\D/g, '').slice(0, 10);
+        if (e.target.value !== cleaned) e.target.value = cleaned;
+        state.phone = cleaned;
+        const summaryPhone = container.querySelector('#nc-summary-phone');
+        if (summaryPhone) summaryPhone.textContent = cleaned || '—';
+      });
+      balInput?.addEventListener('input', (e) => {
+        state.balance = Number(e.target.value || 0);
+        const summaryBal = container.querySelector('#nc-summary-balance');
+        if (summaryBal) summaryBal.textContent = formatMoney(state.balance);
+      });
       container.querySelectorAll('.nc-preset').forEach((btn) => {
         btn.addEventListener('click', () => {
           state.balance = Number(btn.dataset.amt);
@@ -483,8 +503,65 @@ export async function renderCounter(container) {
         });
       });
 
-      container.querySelector('#nc-submit')?.addEventListener('click', async () => {
-        const name = state.name.trim();
+      const openCreateConfirmModal = (name, phone, card_uid, balance) => {
+        const root = document.getElementById('modal-root');
+        if (!root) return;
+        const close = () => { root.innerHTML = ''; };
+        root.innerHTML = `
+          <div class="modal-backdrop" id="nc-confirm-backdrop">
+            <div class="modal-box" style="max-width:440px;" role="dialog" aria-modal="true" aria-labelledby="nc-confirm-title">
+              <div class="modal-header">
+                <h3 id="nc-confirm-title">Confirm Customer & Issue Card</h3>
+                <button type="button" class="btn btn-sm" id="nc-confirm-close" aria-label="Close">${icon('close', 14)}</button>
+              </div>
+              <p style="font-size:var(--text-sm);color:var(--color-muted);margin-bottom:var(--space-sm);">
+                Please verify the customer details before creating the account and issuing the RFID card.
+              </p>
+              <div class="receipt-box" style="margin-bottom:var(--space-md);">
+                <div class="receipt-row"><span>Full Name</span><strong>${escapeHtml(name)}</strong></div>
+                <div class="receipt-row"><span>Phone Number</span><span class="mono">${escapeHtml(phone)}</span></div>
+                <div class="receipt-row"><span>RFID Card UID</span><span class="mono">${escapeHtml(card_uid)}</span></div>
+                <div class="receipt-row"><span>Initial Balance</span><strong class="mono">${formatMoney(balance)}</strong></div>
+              </div>
+              <div style="display:flex;justify-content:flex-end;gap:var(--space-xs);">
+                <button type="button" class="btn" id="nc-confirm-cancel">Cancel</button>
+                <button type="button" class="btn btn-primary" id="nc-confirm-go">${icon('check', 15)} Confirm</button>
+              </div>
+            </div>
+          </div>
+        `;
+        root.querySelector('#nc-confirm-close').addEventListener('click', close);
+        root.querySelector('#nc-confirm-cancel').addEventListener('click', close);
+        root.querySelector('#nc-confirm-backdrop').addEventListener('click', (e) => {
+          if (e.target.id === 'nc-confirm-backdrop') close();
+        });
+        root.querySelector('#nc-confirm-go').addEventListener('click', async (event) => {
+          const confirmBtn = event.currentTarget;
+          confirmBtn.disabled = true;
+          confirmBtn.setAttribute('aria-busy', 'true');
+          state.submitting = true;
+          state.error = '';
+          try {
+            await apiPost('customers.php', { name, phone, card_uid, balance });
+            await refreshAll();
+            close();
+            playSound('success');
+            state.mode = 'issued';
+            state.receipt = { name, phone, uid: card_uid, balance };
+            showToast(`Issued ${card_uid} to ${name}`);
+          } catch (err) {
+            close();
+            playSound('error');
+            state.error = err instanceof Error ? err.message : 'Could not issue card';
+          } finally {
+            state.submitting = false;
+            draw();
+          }
+        });
+      };
+
+      container.querySelector('#nc-submit')?.addEventListener('click', () => {
+        const name = state.name.trim().replace(/\s+/g, ' ');
         const phone = state.phone.trim();
         const card_uid = state.uid;
         const balance = Number(state.balance || 0);
@@ -494,29 +571,29 @@ export async function renderCounter(container) {
           draw();
           return;
         }
-        if (balance < 0) {
+        if (!/^[A-Za-z]+(?:\s+[A-Za-z]+)*$/.test(name)) {
+          state.error = 'Customer name must contain only letters and spaces.';
+          draw();
+          return;
+        }
+        if (!phone) {
+          state.error = 'Phone number is required.';
+          draw();
+          return;
+        }
+        if (!/^\d{1,10}$/.test(phone)) {
+          state.error = 'Phone number must contain only digits (up to 10 digits).';
+          draw();
+          return;
+        }
+        if (!Number.isFinite(balance) || balance < 0) {
           state.error = 'Initial balance cannot be negative.';
           draw();
           return;
         }
 
-        state.submitting = true;
         state.error = '';
-        draw();
-        try {
-          await apiPost('customers.php', { name, phone, card_uid, balance });
-          await refreshAll();
-          playSound('success');
-          state.mode = 'issued';
-          state.receipt = { name, phone, uid: card_uid, balance };
-          showToast(`Issued ${card_uid} to ${name}`);
-        } catch (err) {
-          playSound('error');
-          state.error = err instanceof Error ? err.message : 'Could not issue card';
-        } finally {
-          state.submitting = false;
-          draw();
-        }
+        openCreateConfirmModal(name, phone, card_uid, balance);
       });
 
       nameInput?.focus();
@@ -531,6 +608,12 @@ export async function renderCounter(container) {
     if (state.mode === 'existing-card') {
       container.querySelector('#cnt-back-tap')?.addEventListener('click', resetToWaiting);
       container.querySelector('#cnt-tap-another')?.addEventListener('click', resetToWaiting);
+      container.querySelector('#cnt-topup-card')?.addEventListener('click', () => {
+        if (!state.customer) return;
+        void openTopupModal(state.customer, async () => {
+          await handleCardTap(state.card.uid);
+        });
+      });
     }
   };
 

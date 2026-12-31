@@ -150,9 +150,70 @@ if ($type === 'tiers') {
 }
 
 if ($type === 'bonuses') {
-    requireMethod('GET');
-    $stmt = $pdo->query('SELECT id, min_recharge, bonus_amount, active, label FROM bonus_rules ORDER BY min_recharge DESC');
-    jsonResponse($stmt->fetchAll());
+    if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+        $stmt = $pdo->query('SELECT id, min_recharge, bonus_amount, active, label FROM bonus_rules ORDER BY min_recharge DESC, id DESC');
+        jsonResponse($stmt->fetchAll());
+    }
+    requireMethod('POST');
+    $body = getJsonBody();
+    $action = trim($body['action'] ?? 'add');
+
+    if ($action === 'add') {
+        $minRecharge = filter_var($body['min_recharge'] ?? null, FILTER_VALIDATE_FLOAT);
+        $bonusAmount = filter_var($body['bonus_amount'] ?? null, FILTER_VALIDATE_FLOAT);
+        $label = trim($body['label'] ?? '');
+        if ($minRecharge === false || !is_finite((float) $minRecharge) || $minRecharge <= 0 || $minRecharge > 10000000) {
+            jsonResponse(['error' => 'Enter a valid recharge amount greater than zero.'], 400);
+        }
+        if ($bonusAmount === false || !is_finite((float) $bonusAmount) || $bonusAmount <= 0 || $bonusAmount > 10000000) {
+            jsonResponse(['error' => 'Enter a valid bonus amount greater than zero.'], 400);
+        }
+        $minRecharge = round((float) $minRecharge, 2);
+        $bonusAmount = round((float) $bonusAmount, 2);
+        if ($label === '') {
+            $minDisplay = fmod($minRecharge, 1.0) === 0.0 ? number_format($minRecharge, 0) : number_format($minRecharge, 2);
+            $bonusDisplay = fmod($bonusAmount, 1.0) === 0.0 ? number_format($bonusAmount, 0) : number_format($bonusAmount, 2);
+            $label = 'Recharge ₹' . $minDisplay . ', get ₹' . $bonusDisplay . ' bonus';
+        }
+        if (strlen($label) > 100) {
+            jsonResponse(['error' => 'Bonus rule label must be 100 characters or less.'], 400);
+        }
+        $stmt = $pdo->prepare('INSERT INTO bonus_rules (min_recharge, bonus_amount, active, label) VALUES (?, ?, 1, ?)');
+        $stmt->execute([$minRecharge, $bonusAmount, $label]);
+        $newId = (int) $pdo->lastInsertId();
+        recordAudit($pdo, 'Added recharge bonus rule', $label);
+        jsonResponse(['ok' => true, 'id' => $newId], 201);
+    }
+
+    if ($action === 'toggle') {
+        $id = filter_var($body['id'] ?? null, FILTER_VALIDATE_INT);
+        if ($id === false || $id < 1) {
+            jsonResponse(['error' => 'A valid bonus rule ID is required.'], 400);
+        }
+        $stmt = $pdo->prepare('UPDATE bonus_rules SET active = IF(active = 1, 0, 1) WHERE id = ?');
+        $stmt->execute([$id]);
+        if ($stmt->rowCount() === 0) {
+            jsonResponse(['error' => 'Bonus rule not found.'], 404);
+        }
+        recordAudit($pdo, 'Toggled recharge bonus rule', 'Rule #' . $id);
+        jsonResponse(['ok' => true]);
+    }
+
+    if ($action === 'delete') {
+        $id = filter_var($body['id'] ?? null, FILTER_VALIDATE_INT);
+        if ($id === false || $id < 1) {
+            jsonResponse(['error' => 'A valid bonus rule ID is required.'], 400);
+        }
+        $stmt = $pdo->prepare('DELETE FROM bonus_rules WHERE id = ?');
+        $stmt->execute([$id]);
+        if ($stmt->rowCount() === 0) {
+            jsonResponse(['error' => 'Bonus rule not found.'], 404);
+        }
+        recordAudit($pdo, 'Deleted recharge bonus rule', 'Rule #' . $id);
+        jsonResponse(['ok' => true]);
+    }
+
+    jsonResponse(['error' => 'Unsupported bonus rule action.'], 400);
 }
 
 if ($type === 'audit') {

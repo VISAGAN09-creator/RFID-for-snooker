@@ -9,7 +9,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 $DB_HOST = getenv('SNOOKER_DB_HOST') ?: 'localhost';
 $DB_NAME = getenv('SNOOKER_DB_NAME') ?: 'snooker_academy';
 $DB_USER = getenv('SNOOKER_DB_USER') ?: 'root';
-$DB_PASS = getenv('SNOOKER_DB_PASS') ?: '';
+$DB_PASS = getenv('SNOOKER_DB_PASS') ?: 'visagan2624';
+$DB_PORT = getenv('SNOOKER_DB_PORT') ?: '3307';
+
 
 try {
     $pdo = new PDO(

@@ -391,21 +391,101 @@ export async function renderLiveFloor(container) {
     });
   });
 
-  container.querySelectorAll('[data-action="pause"], [data-action="resume"], [data-action="extend"]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
+  const openExtendConfirmModal = (table, sessionId) => {
+    const root = document.getElementById('modal-root');
+    if (!root) return;
+
+    const addMinutes = Number(settings.slot_minutes || 60);
+    const slotPrice = Number(settings.slot_price || 300);
+    const currentCustomer = customers.find((c) => c.card_uid === table.card_uid);
+    const currentBalance = Number(currentCustomer ? currentCustomer.balance : table.balance || 0);
+    const balanceAfter = currentBalance - slotPrice;
+    const insufficient = currentBalance < slotPrice;
+
+    const close = () => { root.innerHTML = ''; };
+
+    root.innerHTML = `
+      <div class="modal-backdrop" id="lf-extend-backdrop">
+        <div class="modal-box" style="max-width:440px;" role="dialog" aria-modal="true" aria-labelledby="lf-extend-title">
+          <div class="modal-header">
+            <h3 id="lf-extend-title">Confirm Extend Slot</h3>
+            <button type="button" class="btn btn-sm" id="lf-extend-close" aria-label="Close">${icon('close', 14)}</button>
+          </div>
+          <p style="font-size:var(--text-sm);color:var(--color-muted);margin-bottom:var(--space-sm);">
+            Extend the prepaid slot on <strong>${escapeHtml(table.name)}</strong> for <strong>${escapeHtml(table.player || 'Player')}</strong>?
+          </p>
+          ${insufficient ? `
+            <div class="alert-box alert-box--error" style="margin-bottom:var(--space-sm);" role="alert">
+              ${icon('alert', 16)}
+              <span>Insufficient balance (${formatMoney(currentBalance)}). Need ${formatMoney(slotPrice)} to extend.</span>
+            </div>
+          ` : ''}
+          <div class="receipt-box" style="margin-bottom:var(--space-md);">
+            <div class="receipt-row"><span>Table</span><strong>${escapeHtml(table.name)}</strong></div>
+            <div class="receipt-row"><span>Player</span><span>${escapeHtml(table.player || '—')}</span></div>
+            <div class="receipt-row"><span>Added Time</span><span class="mono">+${addMinutes} minutes</span></div>
+            <div class="receipt-row"><span><strong>Slot Charge</strong></span><strong class="mono">${formatMoney(slotPrice)}</strong></div>
+            <div class="receipt-row"><span>Current Balance</span><span class="mono">${formatMoney(currentBalance)}</span></div>
+            <div class="receipt-row"><span>Balance After Extend</span><strong class="mono">${formatMoney(balanceAfter)}</strong></div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:var(--space-xs);">
+            <button type="button" class="btn" id="lf-extend-cancel">Cancel</button>
+            <button type="button" class="btn btn-primary" id="lf-extend-confirm" ${insufficient ? 'disabled' : ''}>${icon('check', 15)} Confirm Extend</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    root.querySelector('#lf-extend-close').addEventListener('click', close);
+    root.querySelector('#lf-extend-cancel').addEventListener('click', close);
+    root.querySelector('#lf-extend-backdrop').addEventListener('click', (e) => {
+      if (e.target.id === 'lf-extend-backdrop') close();
+    });
+    root.querySelector('#lf-extend-confirm').addEventListener('click', async (event) => {
+      const btn = event.currentTarget;
+      btn.disabled = true;
+      btn.setAttribute('aria-busy', 'true');
       try {
         const result = await apiPost('sessions.php', {
+          action: 'extend',
+          session_id: sessionId,
+        });
+        playSound('success');
+        close();
+        showToast(`Added ${result.minutes} minutes to the prepaid slot`);
+        void renderLiveFloor(container);
+      } catch (error) {
+        playSound('error');
+        btn.disabled = false;
+        btn.removeAttribute('aria-busy');
+        showToast(error instanceof Error ? error.message : 'Could not extend slot', true);
+      }
+    });
+  };
+
+  container.querySelectorAll('[data-action="pause"], [data-action="resume"]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      try {
+        await apiPost('sessions.php', {
           action: btn.dataset.action,
           session_id: btn.dataset.sessionId,
         });
-        const message = btn.dataset.action === 'pause' ? 'Session paused'
-          : btn.dataset.action === 'resume' ? 'Session resumed'
-            : `Added ${result.minutes} minutes to the prepaid slot`;
-        showToast(message);
+        showToast(btn.dataset.action === 'pause' ? 'Session paused' : 'Session resumed');
         void renderLiveFloor(container);
       } catch (error) {
         showToast(error instanceof Error ? error.message : 'Session update failed', true);
       }
+    });
+  });
+
+  container.querySelectorAll('[data-action="extend"]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const sessionId = btn.dataset.sessionId;
+      const tableEl = btn.closest('[data-table-id]');
+      const tableId = tableEl?.dataset.tableId;
+      const table = tables.find((t) => t.id === tableId);
+      if (!table) return;
+      openExtendConfirmModal(table, sessionId);
     });
   });
 

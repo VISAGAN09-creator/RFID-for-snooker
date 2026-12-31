@@ -1,5 +1,6 @@
 import { apiGet } from '../data.js';
 import { icon } from '../icons.js';
+import { openTopupModal } from '../topupModal.js';
 import { escapeHtml, formatDateTime, formatMoney } from '../utils.js';
 
 export async function renderCustomerProfile(container) {
@@ -65,7 +66,8 @@ export async function renderCustomerProfile(container) {
         <p class="page-sub">${escapeHtml(customer.phone || 'No phone')} · Card: <span class="mono">${escapeHtml(customer.card_uid || 'Unassigned')}</span></p>
       </div>
       <div class="page-actions">
-        ${customer.card_uid ? `<a href="#/counter?uid=${encodeURIComponent(customer.card_uid)}" class="btn btn-primary btn-sm">${icon('rfid', 14)} Check Card in Counter</a>` : ''}
+        <button type="button" id="btn-profile-topup" class="btn btn-primary btn-sm">${icon('wallet', 14)} Top Up</button>
+        ${customer.card_uid ? `<a href="#/counter?uid=${encodeURIComponent(customer.card_uid)}" class="btn btn-sm">${icon('rfid', 14)} Check Card in Counter</a>` : ''}
         ${phoneClean ? `<a class="btn btn-sm" href="https://wa.me/${encodeURIComponent(phoneClean)}" target="_blank" rel="noopener noreferrer">WhatsApp Customer</a>` : ''}
       </div>
     </div>
@@ -146,4 +148,10 @@ export async function renderCustomerProfile(container) {
       </section>
     </div>
   `;
+
+  container.querySelector('#btn-profile-topup')?.addEventListener('click', () => {
+    void openTopupModal(customer, async () => {
+      await renderCustomerProfile(container);
+    });
+  });
 }

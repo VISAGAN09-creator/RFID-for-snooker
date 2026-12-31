@@ -78,15 +78,21 @@ $body = getJsonBody();
 $name = trim($body['name'] ?? '');
 $phone = trim($body['phone'] ?? '');
 $uid = strtoupper(trim($body['card_uid'] ?? ''));
-$balance = filter_var($body['balance'] ?? 0, FILTER_VALIDATE_FLOAT);
+$balance = filter_var($body['balance'] ?? 300, FILTER_VALIDATE_FLOAT);
 
-if ($name === '' || $uid === '') {
-    jsonResponse(['error' => 'Name and Card UID are required.'], 400);
+if ($name === '' || $phone === '' || $uid === '') {
+    jsonResponse(['error' => 'Name, phone number, and Card UID are required.'], 400);
+}
+if (preg_match('/^[A-Za-z]+(?:\s+[A-Za-z]+)*$/', $name) !== 1) {
+    jsonResponse(['error' => 'Customer name must contain only letters and spaces.'], 400);
+}
+if (preg_match('/^\d{1,10}$/', $phone) !== 1) {
+    jsonResponse(['error' => 'Phone number must contain only digits (up to 10 digits).'], 400);
 }
 if ($balance === false || !is_finite((float) $balance) || $balance < 0) {
     jsonResponse(['error' => 'Initial balance must be zero or greater.'], 400);
 }
-if (strlen($name) > 100 || strlen($uid) > 40 || strlen($phone) > 30) {
+if (strlen($name) > 100 || strlen($uid) > 40) {
     jsonResponse(['error' => 'Customer details exceed the allowed length.'], 400);
 }
 

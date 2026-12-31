@@ -1,5 +1,6 @@
 import { apiGet, apiPost, DEMO_STATE } from '../data.js';
 import { icon } from '../icons.js';
+import { openTopupModal } from '../topupModal.js';
 import { escapeHtml, formatMoney, playSound, showToast } from '../utils.js';
 
 function openReplaceCardModal(oldUid, customerName, onDone) {
@@ -230,6 +231,9 @@ export async function renderCards(container) {
                 <td class="mono">${escapeHtml(c.issued_at)}</td>
                 <td>
                   <div style="display:flex;gap:var(--space-xs);flex-wrap:wrap;align-items:center;">
+                    ${c.status === 'active' && c.customer !== 'Unassigned' ? `
+                      <button type="button" class="btn btn-primary btn-sm topup-card" data-uid="${escapeHtml(c.uid)}">${icon('wallet', 13)} Top Up</button>
+                    ` : ''}
                     ${c.status !== 'replaced' ? `
                       <button type="button" class="btn btn-sm toggle-card" data-uid="${escapeHtml(c.uid)}" data-status="${escapeHtml(c.status)}">
                         ${c.status === 'active' ? 'Block' : 'Unblock'}
@@ -292,6 +296,20 @@ export async function renderCards(container) {
         } catch (e) {
           showToast(e instanceof Error ? e.message : 'Could not update card', true);
         }
+      });
+    });
+
+    container.querySelectorAll('.topup-card').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const uid = btn.dataset.uid.toUpperCase();
+        const cust = customers.find((m) => m.card_uid && m.card_uid.toUpperCase() === uid);
+        if (!cust) {
+          showToast('No linked customer account found for this card.', true);
+          return;
+        }
+        void openTopupModal(cust, async () => {
+          await renderCards(container);
+        });
       });
     });
 
