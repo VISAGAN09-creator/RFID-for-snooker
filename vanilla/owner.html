@@ -3,42 +3,39 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Owner Command — Best Snooker Academy</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap"
-      rel="stylesheet"
-    />
-    <link rel="stylesheet" href="css/tokens.css?v=3" />
-    <link rel="stylesheet" href="css/app.css?v=3" />
+    <meta name="description" content="Owner remote command portal for Best Snooker Academy." />
+    <title>Best Snooker Academy: Owner Portal</title>
+    <link rel="stylesheet" href="css/app.css?v=4" />
   </head>
   <body>
-    <div class="main-wrap" style="min-height:100vh;">
+    <a class="skip-link" href="#owner-content">Skip to main content</a>
+    <div class="main-wrap main-wrap--full">
       <header class="topbar">
-        <div class="topbar-left" style="display:flex;align-items:center;gap:10px;">
-          <img src="assets/logo.jpg?v=2" alt="BS Academy" style="width:32px;height:32px;border-radius:8px;object-fit:cover;" />
-          <span class="topbar-title" style="font-size:15px;font-weight:700;">Best Snooker Academy — Owner Portal</span>
+        <div class="topbar-left">
+          <img src="assets/logo.jpg?v=2" alt="Best Snooker Academy" class="brand-logo" width="36" height="36" />
+          <span class="topbar-title">Best Snooker Academy: Owner Portal</span>
         </div>
         <div class="topbar-actions">
-          <button id="btn-owner-theme" class="btn btn-sm">☾</button>
+          <button id="btn-owner-theme" type="button" class="btn btn-sm" aria-label="Toggle color theme">Theme</button>
         </div>
       </header>
-      <main id="owner-content" class="page-content"></main>
+      <main id="owner-content" class="page-content" tabindex="-1"></main>
     </div>
-    <div id="toast-root" class="toast-root"></div>
+    <div id="toast-root" class="toast-root" aria-live="polite"></div>
     <script type="module">
       import { BRAND } from './js/config.js';
+      import { icon } from './js/icons.js';
       import { renderOwnerDashboard } from './js/pages/ownerDashboard.js';
 
+      const themeBtn = document.getElementById('btn-owner-theme');
       const applyTheme = (dark) => {
         document.documentElement.classList.toggle('dark', dark);
         localStorage.setItem(BRAND.themeStorageKey, dark ? 'dark' : 'light');
-        document.getElementById('btn-owner-theme').textContent = dark ? '☀' : '☾';
+        themeBtn.innerHTML = `${icon(dark ? 'sun' : 'moon')} <span>${dark ? 'Light' : 'Dark'}</span>`;
       };
 
       applyTheme(localStorage.getItem(BRAND.themeStorageKey) === 'dark');
-      document.getElementById('btn-owner-theme').addEventListener('click', () => {
+      themeBtn.addEventListener('click', () => {
         applyTheme(!document.documentElement.classList.contains('dark'));
       });
 

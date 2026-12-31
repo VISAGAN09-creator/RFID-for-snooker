@@ -1,5 +1,6 @@
 import { apiGet, apiPost, DEMO_STATE } from '../data.js';
-import { escapeHtml, formatMoney, showToast } from '../utils.js';
+import { icon } from '../icons.js';
+import { escapeHtml, formatDateTime, formatMoney, showToast } from '../utils.js';
 
 export async function renderWinnerStays(container) {
   const [data, customers] = await Promise.all([
@@ -7,7 +8,7 @@ export async function renderWinnerStays(container) {
     apiGet('customers.php'),
   ]);
   DEMO_STATE.customers = customers;
-  const wsTable = data.table;
+  const wsTable = data.table || {};
   const queue = data.queue || [];
   const history = data.history || [];
   const wins = new Map();
@@ -15,123 +16,139 @@ export async function renderWinnerStays(container) {
   const leaderboard = [...wins.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10);
 
   container.innerHTML = `
-    <div class="grid-2">
-      <div class="card">
-        <div class="badge badge-accent" style="margin-bottom:8px;">CURRENT CHAMPION</div>
-        <h2 style="font-size:24px;margin-bottom:4px;">${escapeHtml(wsTable.player || 'No Champion')}</h2>
-        <div style="color:var(--color-muted);margin-bottom:16px;">${escapeHtml(wsTable.name)} · ${formatMoney(wsTable.frame_rate || 60)} / frame</div>
-        <div class="kpi-card" style="margin-bottom:16px;">
-          <span class="kpi-label">Win Streak</span>
-          <span class="kpi-value mono">${wsTable.streak || 0} Frames 🔥</span>
-        </div>
-        <button id="btn-record-frame" class="btn btn-primary">Record Frame Win</button>
+    <div class="page-head">
+      <div>
+        <h2>Winner Stays</h2>
+        <p class="page-sub">Live champion table, challenger queue, frame recording and end-of-game settlement.</p>
       </div>
+      <div class="page-actions">
+        <span class="badge badge-cool">${escapeHtml(wsTable.name || 'Table 4')} · ${formatMoney(wsTable.frame_rate || 60)} / frame</span>
+      </div>
+    </div>
 
-      <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap;">
-          <h3>Challenger Queue</h3>
-          <div style="display:flex;gap:8px;">
-            <select id="queue-customer" class="select">
-              <option value="">Select customer</option>
+    <div class="grid-2" style="margin-bottom:var(--space-md);">
+      <section class="panel">
+        <span class="badge badge-accent" style="margin-bottom:var(--space-xs);">Current Champion</span>
+        <h3 style="font-size:var(--text-2xl);margin-bottom:var(--space-2xs);">${escapeHtml(wsTable.player || 'No Champion')}</h3>
+        <div style="color:var(--color-muted);font-size:var(--text-sm);margin-bottom:var(--space-md);">
+          ${escapeHtml(wsTable.name || 'Winner Stays')} · ${formatMoney(wsTable.frame_rate || 60)} per frame
+        </div>
+        <div class="panel-recessed" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--space-md);">
+          <div>
+            <div class="readout-label">Win Streak</div>
+            <div class="readout-val--lg">${wsTable.streak || 0} Frames</div>
+          </div>
+          <button type="button" id="btn-record-frame" class="btn btn-primary">${icon('trophy', 15)} Record Frame Win</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:var(--space-xs);margin-bottom:var(--space-md);flex-wrap:wrap;">
+          <h3>Challenger Queue (${queue.length})</h3>
+          <div style="display:flex;gap:var(--space-xs);">
+            <select id="queue-customer" class="select" style="width:auto;min-width:170px;">
+              <option value="">Select customer…</option>
               ${DEMO_STATE.customers.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join('')}
             </select>
-            <button id="btn-queue-join" class="btn btn-sm">Join queue</button>
+            <button type="button" id="btn-queue-join" class="btn btn-sm">Join Queue</button>
           </div>
         </div>
-        ${queue.map((q) => `
-          <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--color-rule);">
+        ${queue.length ? queue.map((q) => `
+          <div class="receipt-row" style="align-items:center;">
             <span><strong>#${q.pos} ${escapeHtml(q.name)}</strong></span>
-            <span style="display:flex;gap:8px;align-items:center;">
-              <span class="mono" style="color:var(--color-muted);">${escapeHtml(q.card_uid)}</span>
-              <button class="btn btn-sm queue-leave" data-id="${q.id}">Remove</button>
+            <span style="display:flex;gap:var(--space-xs);align-items:center;">
+              <span class="mono" style="color:var(--color-muted);font-size:var(--text-xs);">${escapeHtml(q.card_uid)}</span>
+              <button type="button" class="btn btn-sm queue-leave" data-id="${q.id}">Remove</button>
             </span>
           </div>
-        `).join('')}
-      </div>
-    </div>
-
-    <div class="grid-2" style="margin-top:16px;">
-      <section class="card">
-        <h3 style="margin-bottom:12px;">Recent frames</h3>
-        ${history.length ? `<div class="table-wrap"><table class="data-table">
-          <thead><tr><th>Time</th><th>Winner</th><th>Challenger</th><th>Fee</th><th>Streak</th></tr></thead>
-          <tbody>${history.map((frame) => `<tr>
-            <td>${escapeHtml(new Date(frame.played_at).toLocaleString())}</td>
-            <td>${escapeHtml(frame.winner)}</td>
-            <td>${escapeHtml(frame.loser)}</td>
-            <td class="mono">${formatMoney(frame.amount)}</td>
-            <td class="mono">${Number(frame.streak)}</td>
-          </tr>`).join('')}</tbody>
-        </table></div>` : '<p style="color:var(--color-muted);">No recorded frames yet.</p>'}
-      </section>
-      <section class="card">
-        <h3 style="margin-bottom:12px;">Frame wins leaderboard</h3>
-        ${leaderboard.length ? leaderboard.map(([name, count], index) => `
-          <div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--color-rule);">
-            <strong>#${index + 1} ${escapeHtml(name)}</strong><span class="badge">${count} wins</span>
-          </div>`).join('') : '<p style="color:var(--color-muted);">Leaderboard appears after a frame is recorded.</p>'}
+        `).join('') : `<p style="font-size:var(--text-sm);color:var(--color-muted);">Queue is empty. Add a challenger above.</p>`}
       </section>
     </div>
 
-    <div class="card" style="margin-top:16px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+    <section class="panel" style="margin-bottom:var(--space-md);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--space-md);">
         <div>
-          <span class="badge badge-accent" style="margin-bottom:4px;">LOSER'S GAME SETTLEMENT</span>
-          <h3>End of Game — Separate Payment</h3>
+          <h3 class="panel-title">Loser's Game Settlement (Separate Payment)</h3>
+          <p class="panel-desc" style="margin-bottom:0;">Enter frame wins for each player to compute and debit what each loser owes.</p>
         </div>
-        <button id="lg-reset" class="btn btn-sm">Reset</button>
+        <button type="button" id="lg-reset" class="btn btn-sm">Reset</button>
       </div>
 
-      <div class="grid-3" style="gap:12px;margin-bottom:16px;">
+      <div class="grid-3">
         <div class="field">
-          <label>Player 1</label>
+          <label for="lg-p1">Player 1</label>
           <select id="lg-p1" class="select">
-            ${DEMO_STATE.customers.map((c) => `<option value="${c.id}" ${c.name === wsTable.player ? 'selected' : ''}>${escapeHtml(c.name)} (${formatMoney(c.balance)})</option>`).join('')}
+            ${DEMO_STATE.customers.map((c) => `<option value="${escapeHtml(c.id)}" ${c.name === wsTable.player ? 'selected' : ''}>${escapeHtml(c.name)} (${formatMoney(c.balance)})</option>`).join('')}
           </select>
         </div>
         <div class="field">
-          <label>Player 2</label>
+          <label for="lg-p2">Player 2</label>
           <select id="lg-p2" class="select">
-            ${DEMO_STATE.customers.map((c, idx) => `<option value="${c.id}" ${(queue[0] ? c.name === queue[0].name : idx === 1) ? 'selected' : ''}>${escapeHtml(c.name)} (${formatMoney(c.balance)})</option>`).join('')}
+            ${DEMO_STATE.customers.map((c, idx) => `<option value="${escapeHtml(c.id)}" ${(queue[0] ? c.name === queue[0].name : idx === 1) ? 'selected' : ''}>${escapeHtml(c.name)} (${formatMoney(c.balance)})</option>`).join('')}
           </select>
         </div>
         <div class="field">
-          <label>Frame Price (₹)</label>
+          <label for="lg-rate">Frame Price (₹)</label>
           <input id="lg-rate" type="number" min="1" class="input mono" value="${Number(wsTable.frame_rate || 60)}" />
         </div>
       </div>
 
-      <div class="grid-3" style="gap:12px;margin-bottom:16px;">
+      <div class="grid-3" style="margin-bottom:var(--space-md);">
         <div class="field">
-          <label>Player 1 Wins</label>
+          <label for="lg-p1-wins">Player 1 Wins</label>
           <input id="lg-p1-wins" type="number" min="0" class="input mono" value="0" />
         </div>
         <div class="field">
-          <label>Player 2 Wins</label>
+          <label for="lg-p2-wins">Player 2 Wins</label>
           <input id="lg-p2-wins" type="number" min="0" class="input mono" value="0" />
         </div>
-        <div class="kpi-card" style="justify-content:center;">
-          <span class="kpi-label">Total No. of Games</span>
+        <div class="panel-recessed" style="display:flex;flex-direction:column;justify-content:center;">
+          <span class="kpi-label">Total Frames</span>
           <span id="lg-total-games" class="kpi-value mono">0</span>
         </div>
       </div>
 
-      <div class="grid-2" style="gap:12px;">
-        <div class="kpi-card" style="display:flex;flex-direction:row;justify-content:space-between;align-items:center;">
+      <div class="grid-2">
+        <div class="panel-recessed" style="display:flex;justify-content:space-between;align-items:center;gap:var(--space-sm);">
           <div>
-            <span class="kpi-label" id="lg-p1-pay-label">Player 1 Pays (Lost 0 frames)</span>
-            <span id="lg-p1-amount" class="kpi-value mono">₹0</span>
+            <div class="readout-label" id="lg-p1-pay-label">Player 1 Pays (Lost 0 frames)</div>
+            <div id="lg-p1-amount" class="readout-val--lg">₹0</div>
           </div>
-          <button id="lg-pay-p1" class="btn btn-primary btn-sm" disabled>Pay Player 1</button>
+          <button type="button" id="lg-pay-p1" class="btn btn-primary btn-sm" disabled>Pay Player 1</button>
         </div>
-        <div class="kpi-card" style="display:flex;flex-direction:row;justify-content:space-between;align-items:center;">
+        <div class="panel-recessed" style="display:flex;justify-content:space-between;align-items:center;gap:var(--space-sm);">
           <div>
-            <span class="kpi-label" id="lg-p2-pay-label">Player 2 Pays (Lost 0 frames)</span>
-            <span id="lg-p2-amount" class="kpi-value mono">₹0</span>
+            <div class="readout-label" id="lg-p2-pay-label">Player 2 Pays (Lost 0 frames)</div>
+            <div id="lg-p2-amount" class="readout-val--lg">₹0</div>
           </div>
-          <button id="lg-pay-p2" class="btn btn-primary btn-sm" disabled>Pay Player 2</button>
+          <button type="button" id="lg-pay-p2" class="btn btn-primary btn-sm" disabled>Pay Player 2</button>
         </div>
       </div>
+    </section>
+
+    <div class="grid-2">
+      <section class="panel">
+        <h3 style="margin-bottom:var(--space-sm);">Recent Frames</h3>
+        ${history.length ? `<div class="table-wrap"><table class="data-table">
+          <thead><tr><th>Time</th><th>Winner</th><th>Challenger</th><th>Fee</th><th>Streak</th></tr></thead>
+          <tbody>${history.map((frame) => `<tr>
+            <td class="mono" style="font-size:var(--text-xs);">${escapeHtml(formatDateTime(frame.played_at))}</td>
+            <td><strong>${escapeHtml(frame.winner)}</strong></td>
+            <td>${escapeHtml(frame.loser)}</td>
+            <td class="mono">${formatMoney(frame.amount)}</td>
+            <td class="mono">${Number(frame.streak)}</td>
+          </tr>`).join('')}</tbody>
+        </table></div>` : '<p style="color:var(--color-muted);font-size:var(--text-sm);">No recorded frames yet.</p>'}
+      </section>
+
+      <section class="panel">
+        <h3 style="margin-bottom:var(--space-sm);">Frame Wins Leaderboard</h3>
+        ${leaderboard.length ? leaderboard.map(([name, count], index) => `
+          <div class="receipt-row">
+            <strong>#${index + 1} ${escapeHtml(name)}</strong>
+            <span class="badge">${count} wins</span>
+          </div>`).join('') : '<p style="color:var(--color-muted);font-size:var(--text-sm);">Leaderboard appears after a frame is recorded.</p>'}
+      </section>
     </div>
   `;
 
@@ -140,9 +157,9 @@ export async function renderWinnerStays(container) {
     try {
       await apiPost('winner_stays.php', { action: 'record_frame' });
       showToast(`Frame recorded! Loser charged ${formatMoney(frameRate)}.`);
-      renderWinnerStays(container);
+      void renderWinnerStays(container);
     } catch (e) {
-      showToast(e.message, true);
+      showToast(e instanceof Error ? e.message : 'Could not record frame', true);
     }
   });
 
@@ -152,24 +169,24 @@ export async function renderWinnerStays(container) {
     try {
       await apiPost('winner_stays.php', { action: 'join_queue', customer_id: customerId });
       showToast('Customer added to the challenger queue');
-      renderWinnerStays(container);
+      void renderWinnerStays(container);
     } catch (error) {
       showToast(error instanceof Error ? error.message : 'Could not join queue', true);
     }
   });
+
   container.querySelectorAll('.queue-leave').forEach((button) => {
     button.addEventListener('click', async () => {
       try {
         await apiPost('winner_stays.php', { action: 'leave_queue', id: button.dataset.id });
         showToast('Customer removed from the queue');
-        renderWinnerStays(container);
+        void renderWinnerStays(container);
       } catch (error) {
         showToast(error instanceof Error ? error.message : 'Could not update queue', true);
       }
     });
   });
 
-  // Loser's Game Settlement logic
   const p1El = container.querySelector('#lg-p1');
   const p2El = container.querySelector('#lg-p2');
   const rateEl = container.querySelector('#lg-rate');
@@ -192,8 +209,8 @@ export async function renderWinnerStays(container) {
     const p2Wins = Math.max(0, Number(p2WinsEl.value || 0));
     const rate = Math.max(0, Number(rateEl.value || 0));
     const totalGames = p1Wins + p2Wins;
-    const p1Owes = p2Wins * rate; // Player 1 pays for frames Player 2 won
-    const p2Owes = p1Wins * rate; // Player 2 pays for frames Player 1 won
+    const p1Owes = p2Wins * rate;
+    const p2Owes = p1Wins * rate;
 
     const p1Cust = DEMO_STATE.customers.find((c) => c.id === p1El.value);
     const p2Cust = DEMO_STATE.customers.find((c) => c.id === p2El.value);
@@ -207,9 +224,9 @@ export async function renderWinnerStays(container) {
     p2AmountEl.textContent = formatMoney(p2Owes);
 
     payP1Btn.disabled = p1Paid || p1Paying || p1Owes <= 0 || p1El.value === p2El.value;
-    payP1Btn.textContent = p1Paid ? 'Paid ✓' : (p1Paying ? 'Paying...' : `Pay ${formatMoney(p1Owes)}`);
+    payP1Btn.textContent = p1Paid ? 'Paid' : (p1Paying ? 'Paying…' : `Pay ${formatMoney(p1Owes)}`);
     payP2Btn.disabled = p2Paid || p2Paying || p2Owes <= 0 || p1El.value === p2El.value;
-    payP2Btn.textContent = p2Paid ? 'Paid ✓' : (p2Paying ? 'Paying...' : `Pay ${formatMoney(p2Owes)}`);
+    payP2Btn.textContent = p2Paid ? 'Paid' : (p2Paying ? 'Paying…' : `Pay ${formatMoney(p2Owes)}`);
   };
 
   [p1El, p2El, rateEl, p1WinsEl, p2WinsEl].forEach((el) => {
@@ -237,7 +254,7 @@ export async function renderWinnerStays(container) {
       });
       DEMO_STATE.customers = await apiGet('customers.php');
       markPaid();
-      showToast(`${cust.name} paid ${formatMoney(amount)}!`);
+      showToast(`${cust.name} paid ${formatMoney(amount)}`);
     } catch (error) {
       showToast(error instanceof Error ? error.message : 'Settlement failed', true);
     } finally {

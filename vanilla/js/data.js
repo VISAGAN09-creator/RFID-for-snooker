@@ -11,13 +11,26 @@ export async function apiGet(endpoint) {
 }
 
 function syncDemoState(endpoint, data) {
-  const path = endpoint.split('?')[0];
+  const [path, query = ''] = endpoint.split('?');
   if (path === 'tables.php' && Array.isArray(data)) DEMO_STATE.tables = data;
   if (path === 'customers.php' && Array.isArray(data)) DEMO_STATE.customers = data;
   if (path === 'cards.php' && Array.isArray(data)) DEMO_STATE.cards = data;
   if (path === 'ledger.php' && Array.isArray(data)) DEMO_STATE.ledger = data;
   if (path === 'bookings.php' && Array.isArray(data)) DEMO_STATE.bookings = data;
   if (path === 'canteen.php' && Array.isArray(data)) DEMO_STATE.products = data;
+  if (path === 'sessions.php' && Array.isArray(data)) DEMO_STATE.sessions = data;
+  if (path === 'admin.php') {
+    const params = new URLSearchParams(query);
+    if (params.get('type') === 'settings' && data && typeof data === 'object') {
+      DEMO_STATE.settings = data;
+    }
+    if (params.get('type') === 'staff' && Array.isArray(data)) {
+      DEMO_STATE.staff = data;
+    }
+    if (params.get('type') === 'audit' && Array.isArray(data)) {
+      DEMO_STATE.audit = data;
+    }
+  }
 }
 
 export async function apiPost(endpoint, payload) {
@@ -52,4 +65,5 @@ export const DEMO_STATE = {
   products: [],
   staff: [],
   audit: [],
+  settings: null,
 };

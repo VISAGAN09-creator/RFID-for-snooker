@@ -1,4 +1,5 @@
 import { apiGet, apiPost, DEMO_STATE } from '../data.js';
+import { icon } from '../icons.js';
 import { escapeHtml, exportCsv, formatDateTime, formatDuration, formatMoney, showToast } from '../utils.js';
 
 export async function renderOwnerDashboard(container) {
@@ -16,42 +17,41 @@ export async function renderOwnerDashboard(container) {
   const cashToday = ledger.filter((l) => l.method === 'Cash' && Number(l.amount) > 0).reduce((s, l) => s + Number(l.amount), 0);
 
   container.innerHTML = `
-    <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:20px;flex-wrap:wrap;gap:12px;">
+    <div class="page-head">
       <div>
-        <div class="badge badge-accent" style="margin-bottom:6px;">OWNER REMOTE COMMAND</div>
-        <h2 style="font-size:24px;font-weight:700;">Owner Dashboard</h2>
-        <div style="font-size:13px;color:var(--color-muted);">Monitor live tables, collections, staff actions & control the club from anywhere</div>
+        <h2>Owner Dashboard</h2>
+        <p class="page-sub">Monitor live tables, collections, staff audit actions and manage rates remotely.</p>
       </div>
-      <div style="display:flex;gap:8px;">
-        <button id="btn-owner-export" class="btn btn-sm">Export Daily Close CSV</button>
-        <button id="btn-owner-refresh" class="btn btn-primary btn-sm">↻ Refresh Live Data</button>
+      <div class="page-actions">
+        <button type="button" id="btn-owner-export" class="btn btn-sm">${icon('download', 14)} Export Daily Close CSV</button>
+        <button type="button" id="btn-owner-refresh" class="btn btn-primary btn-sm">${icon('refresh', 14)} Refresh Live Data</button>
       </div>
     </div>
 
-    <div class="grid-4" style="margin-bottom:20px;">
-      <div class="card kpi-card">
+    <div class="kpi-strip">
+      <div class="kpi-cell">
         <span class="kpi-label">Active Tables Now</span>
         <span class="kpi-value mono">${activeTables.length} / ${tables.length}</span>
       </div>
-      <div class="card kpi-card">
+      <div class="kpi-cell">
         <span class="kpi-label">UPI Collected</span>
         <span class="kpi-value mono" style="color:var(--color-ok);">${formatMoney(upiToday)}</span>
       </div>
-      <div class="card kpi-card">
+      <div class="kpi-cell">
         <span class="kpi-label">Cash Collected</span>
         <span class="kpi-value mono">${formatMoney(cashToday)}</span>
       </div>
-      <div class="card kpi-card">
+      <div class="kpi-cell">
         <span class="kpi-label">Total Wallet Liability</span>
         <span class="kpi-value mono">${formatMoney(totalWalletLiability)}</span>
       </div>
     </div>
 
-    <div style="display:grid;grid-template-columns:1.35fr 1fr;gap:20px;margin-bottom:20px;align-items:start;">
-      <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-          <h3>Live Floor — Who Is Playing Now</h3>
-          <span class="badge badge-ok">● ${activeTables.length} Active</span>
+    <div class="split-workbench" style="margin-bottom:var(--space-md);">
+      <section class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--space-sm);">
+          <h3>Live Floor</h3>
+          <span class="badge ${activeTables.length ? 'badge-ok' : ''}">${activeTables.length} Active</span>
         </div>
         ${activeTables.length ? activeTables.map((t) => {
           const elapsedSec = t.started_at ? Math.floor((Date.now() - new Date(t.started_at).getTime()) / 1000) : 0;
@@ -59,73 +59,73 @@ export async function renderOwnerDashboard(container) {
             ? (Number(t.streak) || 1) * (Number(t.frame_rate) || 60)
             : Math.round((elapsedSec / 60) * (Number(t.rate_per_min) || 4));
           return `
-            <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--color-rule);">
+            <div class="receipt-row" style="align-items:center;">
               <div>
                 <div style="font-weight:600;">${escapeHtml(t.name)} · ${escapeHtml(t.player || '—')}</div>
-                <div style="font-size:12px;color:var(--color-muted);">${escapeHtml(t.type)} · <span class="mono">${formatDuration(elapsedSec)}</span></div>
+                <div style="font-size:var(--text-xs);color:var(--color-muted);">${escapeHtml(t.type)} · <span class="mono">${formatDuration(elapsedSec)}</span></div>
               </div>
-              <div style="display:flex;align-items:center;gap:12px;">
-                <span class="mono" style="font-weight:700;font-size:15px;">${formatMoney(bill)}</span>
-                <button class="btn btn-danger btn-sm owner-stop-table" data-id="${t.id}">Force Stop</button>
+              <div style="display:flex;align-items:center;gap:var(--space-sm);">
+                <span class="mono" style="font-weight:600;">${formatMoney(bill)}</span>
+                <button type="button" class="btn btn-danger btn-sm owner-stop-table" data-id="${escapeHtml(t.id)}">Force Stop</button>
               </div>
             </div>
           `;
-        }).join('') : `<div style="color:var(--color-muted);font-size:13px;padding:12px 0;">No tables currently active.</div>`}
-      </div>
+        }).join('') : `<p style="color:var(--color-muted);font-size:var(--text-sm);">No tables currently active.</p>`}
+      </section>
 
-      <div class="card">
-        <h3 style="margin-bottom:14px;">Pricing & Table Rates</h3>
-        <div style="display:flex;flex-direction:column;gap:10px;">
+      <section class="panel">
+        <h3 style="margin-bottom:var(--space-sm);">Pricing & Table Rates</h3>
+        <div style="display:flex;flex-direction:column;gap:var(--space-xs);">
           ${tables.map((t) => `
-            <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:8px;border-bottom:1px solid var(--color-rule);">
+            <div class="receipt-row" style="align-items:center;">
               <div>
-                <div style="font-weight:600;font-size:13px;">${escapeHtml(t.name)}</div>
-                <div style="font-size:11px;color:var(--color-muted);">${t.game_type === 'winner_stays' ? 'Per Frame (₹)' : 'Per Minute (₹)'}</div>
+                <div style="font-weight:600;font-size:var(--text-sm);">${escapeHtml(t.name)}</div>
+                <div style="font-size:var(--text-xs);color:var(--color-muted);">${t.game_type === 'winner_stays' ? 'Per Frame (₹)' : 'Per Minute (₹)'}</div>
               </div>
-              <div style="display:flex;gap:6px;align-items:center;">
-                <input type="number" class="input mono rate-input" data-id="${t.id}" value="${t.game_type === 'winner_stays' ? (t.frame_rate || 60) : (t.rate_per_min || 4)}" style="width:76px;padding:5px 8px;" />
-                <button class="btn btn-sm save-rate-btn" data-id="${t.id}">Save</button>
+              <div style="display:flex;gap:var(--space-xs);align-items:center;">
+                <input type="number" class="input mono rate-input" data-id="${escapeHtml(t.id)}" value="${t.game_type === 'winner_stays' ? (t.frame_rate || 60) : (t.rate_per_min || 4)}" style="width:84px;" />
+                <button type="button" class="btn btn-sm save-rate-btn" data-id="${escapeHtml(t.id)}">Save</button>
               </div>
             </div>
           `).join('')}
         </div>
-      </div>
+      </section>
     </div>
 
     <div class="grid-2">
-      <div class="card">
-        <h3 style="margin-bottom:14px;">Owner Refund & Balance Adjustment</h3>
+      <section class="panel">
+        <h3 style="margin-bottom:var(--space-sm);">Owner Refund & Balance Adjustment</h3>
         <div class="field">
-          <label>Customer</label>
+          <label for="owner-adj-cust">Customer</label>
           <select id="owner-adj-cust" class="select">
-            ${customers.map((c) => `<option value="${c.id}">${escapeHtml(c.name)} (${formatMoney(c.balance)})</option>`).join('')}
+            ${customers.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)} (${formatMoney(c.balance)})</option>`).join('')}
           </select>
         </div>
         <div class="grid-2">
           <div class="field">
-            <label>Amount (₹, negative to deduct)</label>
+            <label for="owner-adj-amt">Amount (₹, negative to deduct)</label>
             <input id="owner-adj-amt" type="number" class="input mono" value="100" />
           </div>
           <div class="field">
-            <label>Mandatory Reason</label>
+            <label for="owner-adj-reason">Mandatory Reason</label>
             <input id="owner-adj-reason" type="text" class="input" placeholder="e.g. Refund for power cut" />
           </div>
         </div>
-        <button id="btn-owner-adj" class="btn btn-primary btn-sm">Apply Adjustment</button>
-      </div>
+        <button type="button" id="btn-owner-adj" class="btn btn-primary btn-sm">Apply Adjustment</button>
+      </section>
 
-      <div class="card">
-        <h3 style="margin-bottom:14px;">Recent Staff & System Audit</h3>
+      <section class="panel">
+        <h3 style="margin-bottom:var(--space-sm);">Recent Staff & System Audit</h3>
         ${audit.slice(0, 5).map((a) => `
-          <div style="padding:10px 0;border-bottom:1px solid var(--color-rule);">
-            <div style="display:flex;justify-content:space-between;font-size:13px;">
+          <div class="receipt-row" style="flex-direction:column;gap:var(--space-3xs);">
+            <div style="display:flex;justify-content:space-between;font-size:var(--text-sm);">
               <strong>${escapeHtml(a.actor)}</strong>
-              <span class="mono" style="font-size:11px;color:var(--color-muted);">${escapeHtml(formatDateTime(a.time))}</span>
+              <span class="mono" style="font-size:var(--text-xs);color:var(--color-muted);">${escapeHtml(formatDateTime(a.time))}</span>
             </div>
-            <div style="font-size:12px;color:var(--color-ink-2);">${escapeHtml(a.action)} — ${escapeHtml(a.detail)}</div>
+            <div style="font-size:var(--text-xs);color:var(--color-muted);">${escapeHtml(a.action)} — ${escapeHtml(a.detail)}</div>
           </div>
         `).join('')}
-      </div>
+      </section>
     </div>
   `;
 
@@ -143,7 +143,7 @@ export async function renderOwnerDashboard(container) {
     try {
       await apiPost('ledger.php', { customer_id: cid, amount: amt, reason, actor: 'Owner' });
       showToast(`Adjusted ${cust.name} by ${formatMoney(amt)}`);
-      renderOwnerDashboard(container);
+      void renderOwnerDashboard(container);
     } catch (error) {
       showToast(error instanceof Error ? error.message : 'Adjustment failed', true);
     }
@@ -165,7 +165,7 @@ export async function renderOwnerDashboard(container) {
           frame_rate: t.game_type === 'winner_stays' ? val : t.frame_rate,
         });
         showToast(`Updated ${t.name} rate to ₹${val}`);
-        renderOwnerDashboard(container);
+        void renderOwnerDashboard(container);
       } catch (error) {
         showToast(error instanceof Error ? error.message : 'Could not update table rate', true);
       }
@@ -173,7 +173,7 @@ export async function renderOwnerDashboard(container) {
   });
 
   container.querySelector('#btn-owner-refresh').addEventListener('click', () => {
-    renderOwnerDashboard(container);
+    void renderOwnerDashboard(container);
     showToast('Owner dashboard refreshed');
   });
 
@@ -182,9 +182,9 @@ export async function renderOwnerDashboard(container) {
       try {
         await apiPost('tables.php', { action: 'stop', id: btn.dataset.id });
         showToast('Table stopped remotely');
-        renderOwnerDashboard(container);
+        void renderOwnerDashboard(container);
       } catch (e) {
-        showToast(e.message, true);
+        showToast(e instanceof Error ? e.message : 'Could not stop table', true);
       }
     });
   });

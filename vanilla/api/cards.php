@@ -89,6 +89,50 @@ if ($action === 'issue') {
     jsonResponse(['ok' => true, 'uid' => $uid], 201);
 }
 
+if ($action === 'delete') {
+    $uid = strtoupper(trim($body['uid'] ?? ''));
+    if ($uid === '') {
+        jsonResponse(['error' => 'A valid card UID is required.'], 400);
+    }
+
+    $pdo->beginTransaction();
+    $cardStmt = $pdo->prepare('SELECT * FROM cards WHERE uid = ? FOR UPDATE');
+    $cardStmt->execute([$uid]);
+    $card = $cardStmt->fetch();
+    if (!$card) {
+        $pdo->rollBack();
+        jsonResponse(['error' => 'Card not found.'], 404);
+    }
+
+    $activeSession = $pdo->prepare("SELECT id FROM sessions WHERE card_uid = ? AND status IN ('active', 'paused') LIMIT 1 FOR UPDATE");
+    $activeSession->execute([$uid]);
+    if ($activeSession->fetch()) {
+        $pdo->rollBack();
+        jsonResponse(['error' => 'Cannot delete a card with an active or paused session.'], 409);
+    }
+
+    $activeTable = $pdo->prepare("SELECT id FROM club_tables WHERE card_uid = ? AND status IN ('playing', 'winner_stays') LIMIT 1 FOR UPDATE");
+    $activeTable->execute([$uid]);
+    if ($activeTable->fetch()) {
+        $pdo->rollBack();
+        jsonResponse(['error' => 'Cannot delete a card currently in use on a table.'], 409);
+    }
+
+    $inQueue = $pdo->prepare('SELECT id FROM winner_stays_queue WHERE card_uid = ? LIMIT 1 FOR UPDATE');
+    $inQueue->execute([$uid]);
+    if ($inQueue->fetch()) {
+        $pdo->rollBack();
+        jsonResponse(['error' => 'Remove this player from the Winner Stays queue before deleting the card.'], 409);
+    }
+
+    $pdo->prepare('UPDATE customers SET card_uid = NULL WHERE card_uid = ?')->execute([$uid]);
+    $pdo->prepare("UPDATE club_tables SET card_uid = NULL WHERE card_uid = ? AND status NOT IN ('playing', 'winner_stays')")->execute([$uid]);
+    $pdo->prepare('DELETE FROM cards WHERE uid = ?')->execute([$uid]);
+    recordAudit($pdo, 'Deleted card', $uid . ' (' . $card['customer'] . ')');
+    $pdo->commit();
+    jsonResponse(['ok' => true, 'uid' => $uid]);
+}
+
 $uid = strtoupper(trim($body['uid'] ?? ''));
 $status = strtolower(trim($body['status'] ?? ''));
 if ($uid === '' || !in_array($status, ['active', 'blocked', 'lost'], true)) {

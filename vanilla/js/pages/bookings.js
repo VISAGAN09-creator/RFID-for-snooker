@@ -1,4 +1,5 @@
 import { apiGet, apiPost, DEMO_STATE } from '../data.js';
+import { icon } from '../icons.js';
 import { escapeHtml, formatMoney, showToast } from '../utils.js';
 
 function defaultBookingDateTime() {
@@ -20,55 +21,54 @@ function openBookingModal(onSaved) {
 
   root.innerHTML = `
     <div class="modal-backdrop" id="bk-backdrop">
-      <div class="modal-box">
+      <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="bk-title">
         <div class="modal-header">
-          <h3>Reserve a Table</h3>
-          <button class="btn btn-sm" id="bk-close">✕</button>
+          <h3 id="bk-title">Reserve a Table</h3>
+          <button type="button" class="btn btn-sm" id="bk-close" aria-label="Close">${icon('close', 14)}</button>
         </div>
         <div class="field">
-          <label>Table</label>
+          <label for="bk-table">Table</label>
           <select id="bk-table" class="select">
             ${DEMO_STATE.tables.map((t) => `<option value="${escapeHtml(t.name)}">${escapeHtml(t.name)} (${escapeHtml(t.type)})</option>`).join('')}
           </select>
         </div>
         <div class="field">
-          <label>Date & Start Time</label>
+          <label for="bk-starts-at">Date & Start Time</label>
           <input id="bk-starts-at" type="datetime-local" class="input" value="${defaultBookingDateTime()}" required />
         </div>
         <div class="field">
-          <label>Customer</label>
+          <label for="bk-cust-search">Customer</label>
           <div class="bk-combo" id="bk-combo" style="position:relative;">
             <input type="hidden" id="bk-cust" value="" />
             <input
               type="text"
               id="bk-cust-search"
               class="input"
-              placeholder="Search by name, phone, or card ID..."
+              placeholder="Search by name, phone, or card ID…"
               autocomplete="off"
-              style="width:100%;"
             />
             <div
               id="bk-cust-list"
-              style="display:none;position:absolute;left:0;right:0;top:100%;margin-top:4px;max-height:220px;overflow-y:auto;background:var(--surface,#fff);border:1px solid var(--border,#e2e8f0);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,0.12);z-index:50;"
+              style="display:none;position:absolute;left:0;right:0;top:100%;margin-top:var(--space-2xs);max-height:220px;overflow-y:auto;background:var(--color-surface);border:var(--rule-hair) solid var(--color-rule-2);border-radius:var(--radius-pill);z-index:var(--z-dropdown);"
             ></div>
           </div>
         </div>
         <div class="field">
-          <label>Game Type</label>
+          <label for="bk-mode">Game Type</label>
           <select id="bk-mode" class="select">
             <option value="slot">Slot Game (Prepaid ₹300/hr)</option>
             <option value="losers">Loser's Game (Pay at Counter after game)</option>
           </select>
         </div>
         <div class="field" id="bk-slot-wrap">
-          <label>Slot Duration</label>
+          <label for="bk-duration">Slot Duration</label>
           <select id="bk-duration" class="select">
             <option value="30">30 Minutes (₹150 Prepaid)</option>
             <option value="60" selected>60 Minutes (₹300 Prepaid)</option>
             <option value="90">90 Minutes (₹450 Prepaid)</option>
           </select>
         </div>
-        <button id="bk-submit" class="btn btn-primary">Confirm Reservation</button>
+        <button type="button" id="bk-submit" class="btn btn-primary btn-block">Confirm Reservation</button>
       </div>
     </div>
   `;
@@ -102,7 +102,7 @@ function openBookingModal(onSaved) {
     activeIdx = currentMatches.length > 0 ? 0 : -1;
 
     if (currentMatches.length === 0) {
-      custListEl.innerHTML = `<div style="padding:10px 12px;color:var(--muted,#64748b);font-size:13px;">No matching customers</div>`;
+      custListEl.innerHTML = `<div style="padding:var(--space-xs) var(--space-sm);color:var(--color-muted);font-size:var(--text-sm);">No matching customers</div>`;
     } else {
       custListEl.innerHTML = currentMatches
         .map(
@@ -110,11 +110,11 @@ function openBookingModal(onSaved) {
           <div
             class="bk-cust-opt"
             data-idx="${i}"
-            style="padding:8px 12px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-size:13px;border-bottom:1px solid var(--border,#f1f5f9);background:${i === activeIdx ? 'var(--bg-soft,#f1f5f9)' : 'transparent'};"
+            style="padding:var(--space-xs) var(--space-sm);cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-size:var(--text-sm);border-bottom:var(--rule-hair) solid var(--color-rule);background:${i === activeIdx ? 'var(--color-paper-3)' : 'transparent'};"
           >
             <div>
               <strong>${escapeHtml(c.name)}</strong>
-              <span style="color:var(--muted,#64748b);margin-left:6px;font-size:12px;">${escapeHtml(c.phone || '')} · ${escapeHtml(c.card_uid || c.id)}</span>
+              <span style="color:var(--color-muted);margin-left:var(--space-xs);font-size:var(--text-xs);">${escapeHtml(c.phone || '')} · ${escapeHtml(c.card_uid || c.id)}</span>
             </div>
             <span class="mono" style="font-weight:600;">${formatMoney(c.balance)}</span>
           </div>`
@@ -217,12 +217,13 @@ function openBookingModal(onSaved) {
 export async function renderBookings(container, range = 'all', selectedDate = localDateInputValue()) {
   selectedDate = selectedDate || localDateInputValue();
   const [bookings, tables, customers] = await Promise.all([
-      apiGet('bookings.php'),
-      apiGet('tables.php'),
-      apiGet('customers.php'),
+    apiGet('bookings.php'),
+    apiGet('tables.php'),
+    apiGet('customers.php'),
   ]);
   DEMO_STATE.tables = tables;
   DEMO_STATE.customers = customers;
+
   const rangeStart = new Date(`${selectedDate}T00:00:00`);
   if (range === 'week') {
     rangeStart.setDate(rangeStart.getDate() - ((rangeStart.getDay() + 6) % 7));
@@ -236,19 +237,24 @@ export async function renderBookings(container, range = 'all', selectedDate = lo
     const startsAt = new Date(booking.starts_at.replace(' ', 'T'));
     return startsAt >= rangeStart && startsAt < rangeEnd;
   });
+
   container.innerHTML = `
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px;">
-      <h3>Table Reservations</h3>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-        <select id="booking-range" class="select" aria-label="Booking view range">
+    <div class="page-head">
+      <div>
+        <h2>Table Reservations</h2>
+        <p class="page-sub">Manage day and week table bookings with overlap checks and prepaid slots.</p>
+      </div>
+      <div class="page-actions">
+        <select id="booking-range" class="select" style="width:auto;" aria-label="Booking view range">
           <option value="all" ${range === 'all' ? 'selected' : ''}>All bookings</option>
           <option value="day" ${range === 'day' ? 'selected' : ''}>Day view</option>
           <option value="week" ${range === 'week' ? 'selected' : ''}>Week view</option>
         </select>
-        <input id="booking-date" class="input" type="date" value="${escapeHtml(selectedDate)}" aria-label="Booking date" />
-        <button id="btn-add-booking" class="btn btn-primary btn-sm">+ New Booking</button>
+        <input id="booking-date" class="input" style="width:auto;" type="date" value="${escapeHtml(selectedDate)}" aria-label="Booking date" />
+        <button type="button" id="btn-add-booking" class="btn btn-primary btn-sm">${icon('plus', 14)} New Booking</button>
       </div>
     </div>
+
     <div class="table-wrap">
       <table class="data-table">
         <thead>
@@ -264,12 +270,12 @@ export async function renderBookings(container, range = 'all', selectedDate = lo
         <tbody>
           ${visibleBookings.map((b) => `
             <tr>
-              <td class="mono">${escapeHtml(b.starts_at ? new Date(b.starts_at.replace(' ', 'T')).toLocaleString() : b.time)}</td>
+              <td class="mono" style="font-size:var(--text-xs);">${escapeHtml(b.starts_at ? new Date(b.starts_at.replace(' ', 'T')).toLocaleString() : b.time)}</td>
               <td><strong>${escapeHtml(b.table)}</strong></td>
               <td>${escapeHtml(b.customer)}</td>
-              <td class="mono">${escapeHtml(b.time)}</td>
-              <td><span class="badge badge-ok">${escapeHtml(b.status.toUpperCase())}</span></td>
-              <td><select class="select booking-status" data-id="${escapeHtml(b.id)}">
+              <td class="mono" style="font-size:var(--text-xs);">${escapeHtml(b.time)}</td>
+              <td><span class="badge ${b.status === 'confirmed' || b.status === 'seated' ? 'badge-ok' : 'badge-bad'}">${escapeHtml(b.status.replace('_', ' '))}</span></td>
+              <td><select class="select booking-status" data-id="${escapeHtml(b.id)}" style="width:auto;">
                 ${['confirmed', 'seated', 'cancelled', 'no_show'].map((status) => `<option value="${status}" ${status === b.status ? 'selected' : ''}>${status.replace('_', ' ')}</option>`).join('')}
               </select></td>
             </tr>
@@ -280,9 +286,9 @@ export async function renderBookings(container, range = 'all', selectedDate = lo
   `;
 
   container.querySelector('#btn-add-booking').addEventListener('click', () => {
-    openBookingModal(() => renderBookings(container));
+    openBookingModal(() => { void renderBookings(container, range, selectedDate); });
   });
-  const refreshRange = () => renderBookings(
+  const refreshRange = () => void renderBookings(
     container,
     container.querySelector('#booking-range').value,
     container.querySelector('#booking-date').value
@@ -294,9 +300,10 @@ export async function renderBookings(container, range = 'all', selectedDate = lo
       try {
         await apiPost('bookings.php', { action: 'status', id: select.dataset.id, status: select.value });
         showToast('Booking status updated');
+        void renderBookings(container, range, selectedDate);
       } catch (error) {
         showToast(error instanceof Error ? error.message : 'Could not update booking', true);
-        renderBookings(container, range, selectedDate);
+        void renderBookings(container, range, selectedDate);
       }
     });
   });

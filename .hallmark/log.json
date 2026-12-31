@@ -1,0 +1,15 @@
+[
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "app",
+  "shape": "app screen",
+  "theme": "console",
+  "axes": "light+dark/grotesk-sans/chromatic-amber",
+  "nav": "fixed rail + sticky topbar",
+  "signature": "5-workflow Counter POS workbench with live RFID reader strip",
+  "waived": [],
+  "prompt": "Snooker academy POS and club management redesign",
+  "date": "2026-12-30"
+ }
+]

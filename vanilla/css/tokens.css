@@ -1,72 +1,159 @@
 :root {
-  color-scheme: light;
+  color-scheme: light dark;
+
+  /* Spacing Scale */
+  --space-3xs: 2px;
+  --space-2xs: 4px;
   --space-xs: 8px;
   --space-sm: 12px;
   --space-md: 16px;
   --space-lg: 24px;
+  --space-xl: 40px;
+  --space-2xl: 64px;
+  --space-3xl: 96px;
+  --space-4xl: 144px;
 
+  /* Fixed App Type Scale (1.15 ratio) */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 0.9375rem;
+  --text-lg: 1.0625rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 1.875rem;
+
+  --text-display-s: 1.5rem;
+  --text-display: 1.625rem;
+  --text-section: 1.1875rem;
+  --text-title: 1rem;
+  --text-lead: 0.9375rem;
+
+  /* Motion */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --dur-micro: 140ms;
-  --dur-short: 240ms;
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms;
+  --dur-short: 220ms;
+  --dur-long: 360ms;
 
-  /* Harmonized Light Theme (Crisp Slate + Tournament Emerald) */
-  --color-paper: #f1f5f9;
-  --color-surface: #ffffff;
-  --color-paper-2: #e2e8f0;
-  --color-paper-3: #ffffff;
-  --color-ink: #0f172a;
-  --color-ink-2: #334155;
-  --color-muted: #64748b;
-  --color-rule: #e2e8f0;
-  --color-rule-2: #cbd5e1;
+  /* Layout & Z-Index */
+  --container: 1440px;
+  --gutter: 24px;
+  --gap-columns: 16px;
+  --section-gap-s: 40px;
+  --section-gap: 64px;
+  --section-gap-l: 96px;
+  --sidebar-width: 240px;
+  --topbar-height: 56px;
+  --control-h: 36px;
+  --control-h-sm: 32px;
 
-  --color-accent: #10b981;
-  --color-accent-lime: #a3e635;
-  --color-accent-ink: #ffffff;
-  --color-accent-soft: #d1fae5;
-  --color-focus: #10b981;
+  --z-base: 1;
+  --z-raised: 10;
+  --z-dropdown: 100;
+  --z-sticky: 200;
+  --z-sticky-nav: 300;
+  --z-modal: 400;
+  --z-toast: 500;
+  --z-tooltip: 600;
 
-  --color-ok: #10b981;
-  --color-ok-soft: #dcfce7;
-  --color-bad: #ef4444;
-  --color-bad-soft: #fee2e2;
-  --color-warn: #f59e0b;
-  --color-warn-soft: #fef3c7;
+  /* Console Paper (Light Mode Default) */
+  --color-paper: oklch(97.5% 0.005 85);
+  --color-paper-2: oklch(99.2% 0.003 85);
+  --color-paper-3: oklch(94.2% 0.007 85);
+  --color-surface: var(--color-paper-2);
 
-  --font-display: "Bricolage Grotesque", Georgia, serif;
-  --font-body: Inter, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --color-ink: oklch(19% 0.010 60);
+  --color-ink-2: oklch(34% 0.012 60);
+  --color-muted: oklch(46% 0.012 60);
+  --color-rule: oklch(87% 0.009 85);
+  --color-rule-2: oklch(72% 0.012 85);
 
-  --radius-card: 16px;
-  --radius-pill: 10px;
-  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.04), 0 6px 16px rgba(15, 23, 42, 0.03);
+  /* Operator Amber Accent */
+  --color-accent: oklch(76% 0.145 78);
+  --color-accent-hover: oklch(71% 0.150 78);
+  --color-accent-ink: oklch(18% 0.035 65);
+  --color-accent-text: oklch(44% 0.125 65);
+  --color-accent-soft: oklch(93% 0.045 80);
+  --color-focus: oklch(48% 0.155 68);
+
+  /* Cool Instrument Accent (RFID & Telemetry) */
+  --color-cool: oklch(47% 0.145 250);
+  --color-cool-soft: oklch(93% 0.030 250);
+
+  /* Status Signals */
+  --color-ok: oklch(42% 0.135 152);
+  --color-ok-soft: oklch(93% 0.038 152);
+  --color-bad: oklch(48% 0.175 25);
+  --color-bad-fill: oklch(46% 0.180 25);
+  --color-bad-soft: oklch(94% 0.035 25);
+  --color-bad-ink: oklch(98.5% 0.004 25);
+  --color-warn: oklch(46% 0.140 68);
+  --color-warn-soft: oklch(94% 0.048 80);
+  --color-error: var(--color-bad);
+  --color-success: var(--color-ok);
+
+  /* Table Cloth Tokens (Snooker Diagrams) */
+  --color-felt: oklch(42% 0.115 155);
+  --color-felt-live: oklch(46% 0.135 155);
+  --color-felt-reserved: oklch(38% 0.035 250);
+  --color-felt-wood: oklch(28% 0.065 45);
+  --color-felt-wood-edge: oklch(36% 0.080 45);
+  --color-felt-pocket: oklch(16% 0.015 250);
+
+  /* Overlay */
+  --color-scrim: oklch(16% 0.008 250 / 0.56);
+
+  /* Typography (100% offline-capable system stacks) */
+  --font-display: "Host Grotesk", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-body: "Host Grotesk", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-outlier: "Atkinson Hyperlegible Mono", "Cascadia Mono", "Consolas", ui-monospace, monospace;
+  --font-mono: var(--font-outlier);
+
+  /* Geometry */
+  --radius-card: 8px;
+  --radius-pill: 6px;
+  --rule-hair: 1px;
+  --shadow-card: none;
+  --tracking-display: -0.02em;
+  --display-weight: 600;
 }
 
 html.dark {
   color-scheme: dark;
-  /* Ultra Pro Max Dark Theme (Deep Obsidian + Neon Lime) */
-  --color-paper: #090d0c;
-  --color-surface: #111715;
-  --color-paper-2: #18201d;
-  --color-paper-3: #0e1412;
-  --color-ink: #f8fafc;
-  --color-ink-2: #cbd5e1;
-  --color-muted: #94a3b8;
-  --color-rule: #1e2925;
-  --color-rule-2: #2d3b36;
 
-  --color-accent: #a3e635;
-  --color-accent-lime: #a3e635;
-  --color-accent-ink: #090d0c;
-  --color-accent-soft: rgba(163, 230, 53, 0.14);
-  --color-focus: #a3e635;
+  /* Console Graphite (Dark Mode) */
+  --color-paper: oklch(16.5% 0.008 250);
+  --color-paper-2: oklch(20.5% 0.009 250);
+  --color-paper-3: oklch(13.5% 0.007 250);
+  --color-surface: var(--color-paper-2);
 
-  --color-ok: #34d399;
-  --color-ok-soft: rgba(52, 211, 153, 0.15);
-  --color-bad: #f87171;
-  --color-bad-soft: rgba(248, 113, 113, 0.15);
-  --color-warn: #fbbf24;
-  --color-warn-soft: rgba(251, 191, 36, 0.15);
+  --color-ink: oklch(94.5% 0.005 250);
+  --color-ink-2: oklch(82% 0.008 250);
+  --color-muted: oklch(69% 0.010 250);
+  --color-rule: oklch(29% 0.010 250);
+  --color-rule-2: oklch(40% 0.012 250);
 
-  --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.35);
+  /* Operator Amber Accent */
+  --color-accent: oklch(81% 0.145 80);
+  --color-accent-hover: oklch(85% 0.140 80);
+  --color-accent-ink: oklch(18% 0.040 75);
+  --color-accent-text: oklch(82% 0.145 80);
+  --color-accent-soft: oklch(28% 0.048 80);
+  --color-focus: oklch(82% 0.150 80);
+
+  /* Cool Instrument Accent */
+  --color-cool: oklch(77% 0.120 245);
+  --color-cool-soft: oklch(28% 0.048 245);
+
+  /* Status Signals */
+  --color-ok: oklch(76% 0.145 150);
+  --color-ok-soft: oklch(24.5% 0.035 150);
+  --color-bad: oklch(73% 0.155 25);
+  --color-bad-soft: oklch(24.5% 0.040 25);
+  --color-bad-ink: oklch(98% 0.004 25);
+  --color-warn: oklch(80% 0.140 78);
+  --color-warn-soft: oklch(26.5% 0.048 78);
+
+  --color-scrim: oklch(10% 0.008 250 / 0.72);
 }
